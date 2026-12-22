@@ -1,0 +1,420 @@
+[
+ {
+  "id": "ricevuta-somm",
+  "titolo": "Ricevuta SUAP — somministrazione con SCIA sanitaria e alcolici",
+  "sotto": "Ricevuta del portale impresainungiorno · bar/ristorante in zona non tutelata",
+  "pagine": [
+   1,
+   2
+  ],
+  "punti": [
+   {
+    "t": "QR code della ricevuta",
+    "d": "Ogni ricevuta del portale ha il suo QR in alto. Inquadralo: apre la verifica della ricevuta sul portale e ti conferma che il documento è autentico e non modificato.",
+    "pag": 1,
+    "box": [
+     0.3966,
+     0.0736,
+     0.2303,
+     0.1627
+    ]
+   },
+   {
+    "t": "Codice pratica",
+    "d": "Identifica la pratica sul portale. Annotalo: serve per chiederla al SUAP o all'ufficio. Di solito comincia con la P.IVA o il C.F. del richiedente, seguiti da data e ora di invio.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.5295,
+     0.9462,
+     0.0238
+    ]
+   },
+   {
+    "t": "Protocollo SUAP e data",
+    "d": "È la prova della presentazione: c_f839/Comune_di_Napoli/ seguito dal numero e dalla data. Senza protocollo la SCIA non esiste. Riporta numero e data nel verbale. Per il Piano UNESCO conta se la data è prima o dopo il 25/07/2026.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.5533,
+     0.9462,
+     0.0238
+    ]
+   },
+   {
+    "t": "Impresa",
+    "d": "Denominazione, C.F./P.IVA e sede legale dell'impresa: è l'obbligato in solido. Confronta con chi gestisce davvero il locale: se il gestore è cambiato senza subingresso, la ricevuta non lo copre.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.6338,
+     0.9462,
+     0.1485
+    ]
+   },
+   {
+    "t": "Dichiarante",
+    "d": "Chi ha firmato e inviato la pratica. Spesso è un professionista incaricato con procura speciale, non il titolare: il titolare lo trovi al punto precedente.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.7977,
+     0.9462,
+     0.0762
+    ]
+   },
+   {
+    "t": "Indirizzo dell'impianto",
+    "d": "È l'indirizzo del locale, e continua in cima alla pagina 2. Deve coincidere con quello controllato, civico compreso.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.8919,
+     0.9462,
+     0.0463
+    ]
+   },
+   {
+    "t": "Termini del controllo",
+    "d": "La SCIA produce effetti subito. Il SUAP ha 60 giorni per verificare i requisiti e può chiedere conformazione, sospendere o vietare l'attività: se c'è un divieto, la ricevuta non basta più.",
+    "pag": 2,
+    "box": [
+     0.0269,
+     0.1243,
+     0.9462,
+     0.0886
+    ]
+   },
+   {
+    "t": "Interventi attivati",
+    "d": "Qui vedi cosa è stato presentato davvero. In questo caso tre righe: SCIA di somministrazione (Comune), SCIA sanitaria (ASL Napoli 1 Centro) e comunicazione per gli alcolici (Agenzia delle Dogane). Se manca la riga sanitaria, la sanitaria non è stata presentata con questa pratica.",
+    "pag": 2,
+    "box": [
+     0.0269,
+     0.4129,
+     0.9462,
+     0.2102
+    ]
+   },
+   {
+    "t": "Allegati",
+    "d": "L'elenco dei file inviati: planimetria, relazione tecnica, procura, pagamenti. Se ti serve la planimetria per confrontare il locale, sai che c'è e puoi chiederla.",
+    "pag": 2,
+    "box": [
+     0.0269,
+     0.6611,
+     0.9462,
+     0.2637
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ricevuta-vic",
+  "titolo": "Ricevuta SUAP — esercizio di vicinato non alimentare",
+  "sotto": "Ricevuta del portale impresainungiorno · negozio",
+  "pagine": [
+   1,
+   2
+  ],
+  "punti": [
+   {
+    "t": "Protocollo SUAP e data",
+    "d": "Stessa struttura della ricevuta di somministrazione: c_f839/Comune_di_Napoli/ numero del giorno. Riporta numero e data nel verbale.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.5046,
+     0.9462,
+     0.0238
+    ]
+   },
+   {
+    "t": "Impresa",
+    "d": "Denominazione e C.F. dell'impresa che ha presentato la SCIA. Deve essere chi gestisce il negozio.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.5851,
+     0.9462,
+     0.1485
+    ]
+   },
+   {
+    "t": "Indirizzo dell'impianto",
+    "d": "Il negozio controllato deve stare a questo indirizzo.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.8432,
+     0.9462,
+     0.095
+    ]
+   },
+   {
+    "t": "Interventi attivati: solo non alimentare",
+    "d": "Una sola riga: vicinato nel settore NON alimentare. Se nel negozio si vendono alimenti o bevande, quella vendita non è coperta da questa SCIA, e manca anche la notifica sanitaria.",
+    "pag": 2,
+    "box": [
+     0.0269,
+     0.3084,
+     0.9462,
+     0.097
+    ]
+   },
+   {
+    "t": "Data di emissione",
+    "d": "La data in cui il portale ha emesso la ricevuta. Coincide di solito con la data del protocollo.",
+    "pag": 2,
+    "box": [
+     0.0269,
+     0.8084,
+     0.9462,
+     0.0489
+    ]
+   }
+  ]
+ },
+ {
+  "id": "concessione",
+  "titolo": "Concessione di suolo pubblico (dehors) — centro storico UNESCO",
+  "sotto": "Disposizione dirigenziale del SUAP · prima pagina e pagina del canone",
+  "pagine": [
+   1,
+   5
+  ],
+  "punti": [
+   {
+    "t": "Numero e data della disposizione",
+    "d": "Gli estremi del provvedimento (numero/anno/progressivo e data) vanno nel verbale quando contesti l'eccedenza o la difformità.",
+    "pag": 1,
+    "box": [
+     0.252,
+     0.3484,
+     0.4955,
+     0.0475
+    ]
+   },
+   {
+    "t": "ID pratica e Linee Guida",
+    "d": "Identifica la pratica sul portale. Nel centro storico la concessione richiama la Linea Guida della strada (tipologia di dehors ammessa): la trovi citata qui.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.4275,
+     0.9462,
+     0.0768
+    ]
+   },
+   {
+    "t": "Titolo abilitativo dell'attività",
+    "d": "La concessione dà atto della SCIA di somministrazione con il suo protocollo. Se l'attività è senza titolo, la concessione da sola non la rende regolare.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.6672,
+     0.9462,
+     0.044
+    ]
+   },
+   {
+    "t": "Prospetto del canone",
+    "d": "Categoria, tariffa, mq e canone annuo. I mq concessi ti servono per calcolare l'eccedenza da recuperare con il C.U.P.",
+    "pag": 5,
+    "box": [
+     0.1008,
+     0.1184,
+     0.8063,
+     0.0956
+    ]
+   },
+   {
+    "t": "Tipologia del dehors",
+    "d": "La tipologia (es. C4.1: tavoli, sedie, copertura a teli e delimitazione) dice cosa può esserci. Strutture, pedane o chiusure diverse sono difformità.",
+    "pag": 5,
+    "box": [
+     0.0269,
+     0.2715,
+     0.9462,
+     0.0715
+    ]
+   },
+   {
+    "t": "Prescrizioni",
+    "d": "Niente strutture ancorate, niente danni alla pavimentazione, accesso libero a chiusini e botole, arredi conformi agli artt. 13-15 del Regolamento dehors (Del. C.C. 71/2014). Ogni prescrizione violata va descritta come è scritta qui.",
+    "pag": 5,
+    "box": [
+     0.0269,
+     0.3959,
+     0.9462,
+     0.2841
+    ]
+   },
+   {
+    "t": "Ingombro totale in mq",
+    "d": "È la misura da confrontare con quella che rilevi con la rullina. La differenza è l'eccedenza da scrivere nel verbale (art. 20 C.d.S. e C.U.P.).",
+    "pag": 5,
+    "box": [
+     0.0269,
+     0.758,
+     0.9462,
+     0.0264
+    ]
+   },
+   {
+    "t": "Scadenza e rinnovo",
+    "d": "Validità di cinque anni con la data di scadenza. Il rinnovo va chiesto dal 1 settembre al 30 novembre. Dopo la scadenza, senza rinnovo, è occupazione senza titolo.",
+    "pag": 5,
+    "box": [
+     0.0269,
+     0.796,
+     0.9462,
+     0.0966
+    ]
+   }
+  ]
+ },
+ {
+  "id": "covid",
+  "titolo": "Permesso temporaneo di suolo pubblico (emergenza Covid)",
+  "sotto": "Permesso SUAP · ufficio occupazione suolo pubblico",
+  "pagine": [
+   1,
+   3
+  ],
+  "punti": [
+   {
+    "t": "Tipo di atto",
+    "d": "È un permesso temporaneo nato con l'emergenza Covid (Delib. G.C. 168/2020), non una concessione ordinaria. Riconoscilo dall'intestazione.",
+    "pag": 1,
+    "box": [
+     0.1681,
+     0.2353,
+     0.6555,
+     0.044
+    ]
+   },
+   {
+    "t": "ID pratica, titolare e sede",
+    "d": "Pratica, titolare con C.F./P.IVA e sede operativa. Il locale controllato deve coincidere.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.3323,
+     0.9462,
+     0.1273
+    ]
+   },
+   {
+    "t": "Mq e ubicazione",
+    "d": "La superficie autorizzata, qui pochi mq. Confrontala con quella occupata.",
+    "pag": 3,
+    "box": [
+     0.0269,
+     0.1044,
+     0.9462,
+     0.0768
+    ]
+   },
+   {
+    "t": "Durata",
+    "d": "La data di fine è scritta qui, con la formula 'salvo ulteriore ultravigenza disposta in virtù di proroga di legge'. Prima di contestare, verifica se è intervenuta una proroga dopo quella data: in mancanza, il permesso è scaduto.",
+    "pag": 3,
+    "box": [
+     0.0269,
+     0.1964,
+     0.9462,
+     0.0277
+    ]
+   },
+   {
+    "t": "Ricevuta del canone",
+    "d": "Il permesso va tenuto insieme alla ricevuta di pagamento del canone, versato in autoliquidazione prima di occupare. Chiedi di vederla.",
+    "pag": 3,
+    "box": [
+     0.0269,
+     0.2247,
+     0.9462,
+     0.0522
+    ]
+   }
+  ]
+ },
+ {
+  "id": "acustico",
+  "titolo": "Nulla osta di impatto acustico",
+  "sotto": "Area Ambiente · Servizio Tutela dell'ambiente",
+  "pagine": [
+   1,
+   2
+  ],
+  "punti": [
+   {
+    "t": "Protocollo PG e data",
+    "d": "In alto a destra: PG/anno/numero e data (qui inventati). Sono gli estremi da riportare nel verbale.",
+    "pag": 1,
+    "box": [
+     0.6807,
+     0.0475,
+     0.1933,
+     0.0428
+    ]
+   },
+   {
+    "t": "Pratica di riferimento",
+    "d": "L'oggetto richiama la pratica SUAP con cui è stata presentata la valutazione di impatto acustico.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.3242,
+     0.9462,
+     0.0277
+    ]
+   },
+   {
+    "t": "Destinatario",
+    "d": "A chi è rilasciato il nulla osta (società e legale rappresentante) e per quale locale. Deve essere chi gestisce oggi.",
+    "pag": 1,
+    "box": [
+     0.0269,
+     0.5759,
+     0.9462,
+     0.0253
+    ]
+   },
+   {
+    "t": "Impianti autorizzati",
+    "d": "L'elenco dei diffusori per piano, con marca e misura. Confronta con quelli installati: diffusori in più o diversi non sono coperti.",
+    "pag": 1,
+    "box": [
+     0.0874,
+     0.7162,
+     0.8286,
+     0.1116
+    ]
+   },
+   {
+    "t": "Prescrizioni",
+    "d": "Qui ci sono le regole d'uso: musica solo riprodotta, a porte e finestre chiuse, nessuna musica nell'area esterna, nemmeno in filodiffusione. Ogni prescrizione violata va descritta come è scritta.",
+    "pag": 2,
+    "box": [
+     0.0269,
+     0.1618,
+     0.9462,
+     0.2464
+    ]
+   },
+   {
+    "t": "Documentazione da esibire",
+    "d": "La relazione tecnica è parte integrante del nulla osta e va esibita al controllo. Chiedila: dice dove stanno gli impianti e con quali limiti.",
+    "pag": 2,
+    "box": [
+     0.0269,
+     0.4445,
+     0.9462,
+     0.0951
+    ]
+   }
+  ]
+ }
+]
