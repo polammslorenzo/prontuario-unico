@@ -2,7 +2,7 @@
 
 Norme, importi, atti e testi di verbale per i controlli di polizia amministrativa a Napoli, in un'unica pagina consultabile anche offline.
 
-**Aprire il prontuario:** scarica `index.html` e aprilo nel browser. Il repository è privato, quindi non c'è una pagina online.
+**Apri il prontuario:** https://polammslorenzo.github.io/prontuario-unico/
 
 Strumento di consultazione: non sostituisce i testi normativi. Norme e importi vanno riscontrati sul testo vigente alla data del fatto.
 
@@ -12,9 +12,9 @@ Tutti i documenti mostrati in «Cosa controllare» sono fac-simili: nomi, codici
 
 ## Segnalare un errore
 
-Chi ha accesso al repository usa il pulsante «Segnala un errore» in fondo a ogni scheda, oppure apre una segnalazione nella scheda *Issues*. Gli altri condividono o copiano il testo preparato dallo stesso pulsante.
+Con un account GitHub usa il pulsante «Segnala un errore» in fondo a ogni scheda, oppure apri una segnalazione nella scheda *Issues*. Senza account puoi condividere o copiare il testo preparato dallo stesso pulsante.
 
-Indica solo la scheda e cosa correggere. **Non inserire nomi di persone o attività, indirizzi, targhe, numeri di verbale o documenti.** Ogni segnalazione viene verificata sulle fonti ufficiali prima di modificare il prontuario.
+Le segnalazioni su GitHub sono pubbliche: indica solo la scheda e cosa correggere. **Non inserire nomi di persone o attività, indirizzi, targhe, numeri di verbale o documenti.** Ogni segnalazione viene verificata sulle fonti ufficiali prima di modificare il prontuario.
 
 ## Ricostruire la pagina
 

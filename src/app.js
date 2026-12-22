@@ -136,13 +136,13 @@ function scheda(v, aperta){
 }
 
 /* ---------- segnalazione di un errore sulla scheda ----------
-   Il repository è privato: su GitHub può scrivere solo chi vi ha accesso.
+   Il repository è pubblico: su GitHub scrive chi ha un account e leggono tutti.
    Gli altri condividono o copiano il testo. */
 const SEGNALA_URL = 'https://github.com/polammslorenzo/prontuario-unico/issues/new';
 function segnala(v){
   const box = el('div', {class:'segnala'});
   const apri = el('button', {class:'btn-seg', type:'button'}, '⚑ Segnala un errore o un aggiornamento');
-  const nota = el('p', {class:'seg-nota'}, 'Scrivi solo cosa correggere nella scheda. Non inserire nomi, attività, indirizzi, targhe o numeri di verbale. GitHub funziona solo per chi ha accesso al repository: gli altri usano l\'altro pulsante.');
+  const nota = el('p', {class:'seg-nota'}, 'Scrivi solo cosa correggere nella scheda. Non inserire nomi, attività, indirizzi, targhe o numeri di verbale: su GitHub la segnalazione è pubblica e serve un account. Senza account usa l\'altro pulsante.');
   const area = el('textarea', {rows:'3', placeholder:'Cosa non va? (norma, importo, testo, ordinanza nuova…)'});
   const invia = el('button', {class:'btn', type:'button'}, 'Invia su GitHub');
   const altro = el('button', {class:'btn', type:'button'}, navigator.share ? 'Condividi il testo' : 'Copia il testo');
