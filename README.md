@@ -12,9 +12,9 @@ Tutti i documenti mostrati in «Cosa controllare» sono fac-simili: nomi, codici
 
 ## Segnalare un errore
 
-Con un account GitHub usa il pulsante «Segnala un errore» in fondo a ogni scheda, oppure apri una segnalazione nella scheda *Issues*. Senza account puoi condividere o copiare il testo preparato dallo stesso pulsante.
+In fondo a ogni scheda il pulsante «Segnala un errore» prepara un testo da condividere o copiare in un messaggio a chi cura il prontuario.
 
-Le segnalazioni su GitHub sono pubbliche: indica solo la scheda e cosa correggere. **Non inserire nomi di persone o attività, indirizzi, targhe, numeri di verbale o documenti.** Ogni segnalazione viene verificata sulle fonti ufficiali prima di modificare il prontuario.
+Indica solo la scheda e cosa correggere. **Non inserire nomi di persone o attività, indirizzi, targhe, numeri di verbale o documenti.** Ogni segnalazione viene verificata sulle fonti ufficiali prima di modificare il prontuario.
 
 ## Ricostruire la pagina
 

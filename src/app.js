@@ -223,18 +223,16 @@ let spia = null;
 window.addEventListener('scroll', () => { if (spia) spia(); }, {passive:true});
 
 /* ---------- segnalazione di un errore sulla scheda ----------
-   Il repository è pubblico: su GitHub scrive chi ha un account e leggono tutti.
-   Gli altri condividono o copiano il testo. */
-const SEGNALA_URL = 'https://github.com/polammslorenzo/prontuario-unico/issues/new';
+   Il testo si condivide o si copia: nessun invio automatico. */
 function segnala(v){
   const box = el('div', {class:'segnala'});
   const apri = el('button', {class:'btn-seg', type:'button'}, '⚑ Segnala un errore o un aggiornamento');
-  const nota = el('p', {class:'seg-nota'}, 'Scrivi solo cosa correggere nella scheda. Non inserire nomi, attività, indirizzi, targhe o numeri di verbale: su GitHub la segnalazione è pubblica e serve un account. Senza account usa l\'altro pulsante.');
+  const nota = el('p', {class:'seg-nota'}, 'Scrivi solo cosa correggere nella scheda. Non inserire nomi, attività, indirizzi, targhe o numeri di verbale. Poi condividi il testo, o copialo in un messaggio.');
   const area = el('textarea', {rows:'3', placeholder:'Cosa non va? (norma, importo, testo, ordinanza nuova…)'});
-  const invia = el('button', {class:'btn', type:'button'}, 'Invia su GitHub');
-  const altro = el('button', {class:'btn', type:'button'}, navigator.share ? 'Condividi il testo' : 'Copia il testo');
+  const condividi = navigator.share ? el('button', {class:'btn', type:'button'}, 'Condividi') : null;
+  const copiaT = el('button', {class:'btn', type:'button'}, 'Copia');
   const esito = el('span', {class:'seg-esito', role:'status'});
-  const form = el('div', {class:'seg-form', hidden:''}, nota, area, el('div', {class:'seg-az'}, altro, invia, esito));
+  const form = el('div', {class:'seg-form', hidden:''}, nota, area, el('div', {class:'seg-az'}, condividi, copiaT, esito));
   const prepara = () => {
     const msg = area.value.trim();
     if (!msg){ esito.textContent = 'Scrivi prima cosa non va.'; area.focus(); return null; }
@@ -242,15 +240,13 @@ function segnala(v){
       testo:'Prontuario unico – segnalazione\nScheda: '+v.titolo+' ['+v.id+']'+(v.rev?'\nRivista il: '+v.rev:'')+'\n\n'+msg};
   };
   apri.addEventListener('click', ()=>{ form.hidden = !form.hidden; if (!form.hidden) area.focus(); });
-  invia.addEventListener('click', ()=>{
+  if (condividi) condividi.addEventListener('click', ()=>{
     const s = prepara(); if (!s) return;
-    window.open(SEGNALA_URL+'?title='+encodeURIComponent(s.titolo)+'&body='+encodeURIComponent(s.testo), '_blank', 'noopener');
-    esito.textContent = 'Si apre GitHub: accedi e conferma l\'invio.';
+    navigator.share({title:s.titolo, text:s.testo}).then(()=>{ esito.textContent = 'Condiviso.'; }, ()=>{});
   });
-  altro.addEventListener('click', ()=>{
+  copiaT.addEventListener('click', ()=>{
     const s = prepara(); if (!s) return;
-    if (navigator.share){ navigator.share({title:s.titolo, text:s.testo}).then(()=>{ esito.textContent = 'Condiviso.'; }, ()=>{}); return; }
-    copia(s.testo, altro); esito.textContent = 'Testo copiato: incollalo in un messaggio.';
+    copia(s.testo, copiaT); esito.textContent = 'Incolla il testo in un messaggio.';
   });
   box.append(apri, form);
   return box;
