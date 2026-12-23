@@ -180,7 +180,7 @@ function ispPunto(p, ridisegna){
   return el('div', {class:'isp-punto'+(es?' es-'+es:'')},
     el('div', {class:'isp-dom'}, p[2]),
     el('div', {class:'isp-bott'}, ...bottoni),
-    es==='ko' && vv.length ? el('div', {class:'isp-voci'}, ...vv.map(v => scheda(v, vv.length===1))) : null,
+    es==='ko' && vv.length ? el('div', {class:'isp-voci'}, ...vv.map(v => rigaVoce(v))) : null,
     es==='ko' && !vv.length ? el('p', {class:'piccolo'}, 'Nessuna scheda collegata: annota e valuta caso per caso.') : null,
     ispIds(p).includes('__ord__') && !vv.some(v => v.vigenza) ? el('p', {class:'piccolo'}, VOCI.some(v => v.vigenza && statoVigenza(v.vigenza).cls==='b-der') ? 'Notte in deroga ('+fmtData(dataRif())+'): l\'ordinanza movida non si applica.' : 'Nessuna ordinanza movida del prontuario risulta in vigore il '+fmtData(dataRif())+': controlla l\'albo pretorio.') : null);
 }

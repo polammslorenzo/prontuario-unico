@@ -24,7 +24,7 @@
    ══════════════════════════════════════════════════════════════════════ */
 
 const AGGIORNATO = '2026-12-22';
-const VERSIONE = '1.8';
+const VERSIONE = '1.9';
 
 const SEZIONI = [
   { id:'gen',    n:1,  titolo:'Parte generale',                 icona:'§',  desc:'L. 689/1981, misura ridotta, VV e CC, come si scrive il campo, autorità e proventi.' },

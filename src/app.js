@@ -22,6 +22,9 @@ function el(tag, attrs, ...kids){
 
 /* ---------- icone (SVG a tratto) ---------- */
 const ICO = {
+  casa:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  sole:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  luna:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
   gen:'<path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/>',
   comm:'<path d="M3 9l1.5-5h15L21 9M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8M10 21v-5h4v5"/>',
   somm:'<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
@@ -88,52 +91,132 @@ function copia(testo, btn){
   }
 }
 
-/* ---------- scheda voce ---------- */
-function riga(lbl, val){
-  if (!val || (Array.isArray(val) && !val.length)) return null;
-  const v = Array.isArray(val) ? el('ul', null, val.map(x=>el('li', null, x))) : val;
-  return el('div', {class:'riga'}, el('div', {class:'lbl'}, lbl), el('div', {class:'val'}, v));
+/* ---------- importi e tipo di verbale ---------- */
+const TIPI = {VV:['vv','Verbale VV'], CC:['cc','Verbale CC, Codice della Strada'], PG:['pg','Reato: notizia alla Procura']};
+function tipo(v){ return TIPI[v.verbale] || ['no','Nessun verbale pecuniario']; }
+/* Dal campo pmr all'importo da mostrare in grande e alla regola scritta sotto */
+function importo(v){
+  const p = v.pmr || '';
+  if (v.verbale==='PG') return {n:'Reato', nota:'', parola:true};
+  if (/^B&B/.test(p)) return {n:p, nota:'', righe:p.split(/;\s*/)};
+  const m = /^(€\s*[\d.]+(?:,\d+)?)(.*)$/.exec(p);
+  if (!m) return {n:'', nota:''};
+  return {n:m[1], nota:m[2].replace(/^\s*[—;]\s*/,'').trim().replace(/^\(([^()]*)\)/,'$1')};
 }
 
-function scheda(v, aperta){
-  const st = STATI[v.stato] || STATI.ver;
-  const vg = statoVigenza(v.vigenza);
-  const sez = SEZIONI.find(s=>s.id===v.sez);
-  const det = el('details', {class:'voce st-'+v.stato+(vg && vg.cls==='b-scad' ? ' scaduta':''), id:'v-'+v.id});
-  if (aperta) det.open = true;
-  det.append(el('summary', null,
-    el('span', {class:'v-tit'}, v.titolo),
-    v.descr ? el('span', {class:'v-descr'}, v.descr) : null,
-    el('span', {class:'badges'},
-      el('span', {class:'b b-'+(v.verbale==='CC'?'cc':v.verbale==='PG'?'pg':'vv')}, v.verbale),
-      v.pmr && v.pmr !== '—' ? el('span', {class:'b b-pmr'}, v.pmr.split(' — ')[0].split(';')[0]) : null,
-      el('span', {class:'b '+st.cls}, st.txt),
-      vg ? el('span', {class:'b '+vg.cls}, vg.txt) : null)
-  ));
-  const corpo = el('div', {class:'corpo'},
-    v.descr ? el('p', {class:'descr'}, v.descr) : null,
-    riga('Norma violata', v.violata),
-    riga('Sanzionatoria', v.sanzionatoria),
-    riga('Edittale', v.edittale),
-    riga('Misura ridotta', v.pmr),
-    riga('Proventi e autorità', v.proventi),
-    riga('Misure e provvedimenti', v.misure),
-    riga('Atti da redigere', v.atti),
-    riga('Cosa verificare', v.verifiche)
-  );
-  if (v.testo){
-    const btn = el('button', {class:'btn', type:'button'}, 'Copia');
-    btn.addEventListener('click', ()=>copia(v.testo, btn));
-    corpo.append(el('div', {class:'testo'},
-      el('div', {class:'testo-h'}, el('span', null, 'Testo per il campo del verbale ('+v.verbale+')'), btn),
-      el('pre', null, v.testo)));
-  }
-  if (v.note) corpo.append(el('div', {class:'nota'}, v.note));
-  corpo.append(segnala(v));
-  corpo.append(el('div', {class:'fonte'}, 'Fonte: '+(v.fonte||'—')+' · Sezione '+sez.n+' '+sez.titolo+(v.rev?' · Rivista il '+v.rev:'')));
-  det.append(corpo);
-  return det;
+/* ---------- riga di elenco ---------- */
+function rigaVoce(v, attiva){
+  const [c] = tipo(v), i = importo(v), vg = statoVigenza(v.vigenza);
+  const spenta = vg && vg.cls==='b-scad';
+  let imp;
+  if (i.righe) imp = el('span', {class:'vr-i testo-i'}, i.righe.map(r => el('span', {style:'display:block'}, r)));
+  else imp = el('span', {class:'vr-i'+(i.n && !i.parola?'':' testo-i')}, i.n || 'Vedi scheda');
+  const a = el('a', {class:'vr'+(spenta?' spenta':''), href:'#'+v.sez+'/'+v.id, 'data-id':v.id},
+    el('span', {class:'vr-t'}, v.titolo), imp,
+    el('span', {class:'vr-s'}, el('span', {class:'tg '+c}, v.verbale==='PG'?'Reato':v.verbale==='—'?'Atti':v.verbale),
+      v.violata ? el('span', null, v.violata) : null,
+      v.stato==='ver' ? el('span', {class:'avv'}, 'Da verificare') : null,
+      vg ? el('span', {class:vg.cls==='b-scad'?'scad':vg.cls==='b-vig'?'vig':'avv'}, vg.txt) : null));
+  if (attiva) a.setAttribute('aria-current','true');
+  return a;
 }
+
+/* ---------- testo del verbale con i dati da completare ----------
+   I valori restano in memoria finché la pagina è aperta: non vengono salvati né inviati. */
+const COMPILATI = {};
+/* stampatello con apostrofo al posto dell'accento, come nel campo del verbale */
+function stampatello(s){ return s.toUpperCase().normalize('NFD').replace(/([A-Z])[\u0300\u0301]/g,"$1'").normalize('NFC').replace(/[’‘]/g,"'"); }
+function foglioVerbale(v){
+  const st = COMPILATI[v.id] || (COMPILATI[v.id] = {valori:[], mano:null});
+  const pezzi = v.testo.split('___');
+  const testo = () => st.mano != null ? st.mano : pezzi.map((p,i) => p + (i<pezzi.length-1 ? (st.valori[i] ? stampatello(st.valori[i].trim()) : '___') : '')).join('');
+  const conta = el('span', {role:'status'}), corpo = el('div');
+  const mano = el('button', {type:'button'}), pulisci = el('button', {type:'button'}, 'Svuota');
+  const aggiorna = () => {
+    const t = testo(), n = (t.match(/___/g)||[]).length;
+    conta.textContent = (n ? n+(n===1?' dato da scrivere':' dati da scrivere') : 'Completo')+', '+t.length+' caratteri';
+  };
+  const disegna = () => {
+    if (st.mano != null){
+      const ta = el('textarea', {class:'fv-mano', 'aria-label':'Testo del verbale'}); ta.value = st.mano;
+      ta.addEventListener('input', () => { st.mano = ta.value; aggiorna(); });
+      corpo.replaceChildren(ta);
+    } else {
+      const f = el('div', {class:'fv'});
+      pezzi.forEach((p,i) => {
+        f.append(p);
+        if (i===pezzi.length-1) return;
+        const largo = x => { x.style.width = x.value ? 'calc('+(x.value.length*1.02+0.6).toFixed(1)+'ch + 16px)' : ''; x.classList.toggle('pieno', !!x.value.trim()); };
+        const inp = el('input', {type:'text', autocomplete:'off', autocapitalize:'characters', spellcheck:'false', enterkeyhint:'next', 'aria-label':'Dato '+(i+1)+', dopo: '+p.trim().split(/\s+/).slice(-4).join(' ')});
+        inp.value = st.valori[i] || ''; largo(inp);
+        inp.addEventListener('input', () => { st.valori[i] = inp.value; largo(inp); aggiorna(); });
+        inp.addEventListener('change', () => { inp.value = st.valori[i] = stampatello(inp.value); largo(inp); });
+        inp.addEventListener('keydown', e => { if (e.key!=='Enter') return; e.preventDefault(); const t=[...f.querySelectorAll('input')], n=t[t.indexOf(inp)+1]; n ? n.focus() : inp.blur(); });
+        f.append(inp);
+      });
+      corpo.replaceChildren(f);
+    }
+    mano.textContent = st.mano != null ? 'Torna ai campi' : 'Modifica a mano';
+    aggiorna();
+  };
+  mano.addEventListener('click', () => { st.mano = st.mano != null ? null : testo(); disegna(); });
+  pulisci.addEventListener('click', () => { st.valori = []; st.mano = null; disegna(); });
+  disegna();
+  return {nodo: el('div', {class:'foglio-v'}, corpo, el('div', {class:'fv-p'}, conta, mano, pulisci)), testo};
+}
+
+/* ---------- scheda ---------- */
+let COPIA_ORA = null;   // testo della scheda aperta, per il pulsante in basso
+let COPIA_TIPO = 'vv';
+function pulsanteCopia(cls){
+  const t = el('span', null, 'Copia il verbale');
+  const b = el('button', {type:'button', class:cls+' '+COPIA_TIPO}, ico('copia'), t);
+  b.addEventListener('click', () => { copia(COPIA_ORA(), t); try { navigator.vibrate && navigator.vibrate(15); } catch(e){} });
+  return b;
+}
+function elenco(x){ return el('ul', null, [].concat(x).map(y => el('li', null, y))); }
+function scheda(v){
+  const [c, nome] = tipo(v), i = importo(v), vg = statoVigenza(v.vigenza), sez = SEZIONI.find(s=>s.id===v.sez);
+  const mostraEd = v.edittale && v.edittale !== '—';
+  const lungo = i.righe || !i.n || i.parola;
+  const soldi = el('div', {class:'soldi'+(lungo?' lunghi':'')},
+    i.n && !i.parola ? el('div', null, el('b', null, i.righe ? i.righe.map(r=>el('span',{style:'font:inherit;margin:0'},r)) : i.n), el('span', null, 'Misura ridotta'+(i.nota?': '+i.nota:''))) : null,
+    mostraEd && lungo && !i.righe ? el('div', null, el('b', null, v.edittale), el('span', null, v.verbale==='PG'?'Pena prevista':'Edittale')) : null);
+  if (!lungo) soldi.style.setProperty('--n', Math.max(5, i.n.replace(/[.,]/g,'').length + (i.n.match(/[.,]/g)||[]).length*.5));
+  const avvisi = [v.stato==='ver' ? 'Da verificare prima di contestare: leggi «Attenzione» e «Autorità».' : null,
+    vg && vg.cls!=='b-vig' ? vg.txt : null, vg && /deroga/.test(vg.txt) && vg.cls==='b-vig' ? vg.txt : null].filter(Boolean);
+  const testa = el('div', {class:'testa '+c}, el('div', null,
+    el('div', {class:'t-tipo'}, nome + (vg && vg.cls==='b-vig' && !/deroga/.test(vg.txt) ? '. '+vg.txt : '')),
+    el('h1', null, v.titolo), soldi.childNodes.length ? soldi : null,
+    avvisi.map(a => el('div', {class:'t-avviso'}, a))));
+
+  const parti = [];
+  const parte = (k, ...n) => { const kids = n.flat().filter(Boolean); if (kids.length) parti.push([k, el('section', {class:'pt-s'}, el('h2', null, k), kids)]); };
+  COPIA_ORA = null; COPIA_TIPO = c;
+  if (v.testo){ const f = foglioVerbale(v); COPIA_ORA = f.testo; parte('Verbale', f.nodo, pulsanteCopia('copia-largo')); }
+  parte('Quando si contesta', v.descr ? el('p', {class:'sommario'}, v.descr) : null,
+    v.note ? el('div', {class:'nota'}, el('b', null, 'Attenzione'), v.note) : null);
+  parte('Verifiche', v.verifiche && v.verifiche.length ? elenco(v.verifiche) : null);
+  parte('Norma', v.norma && v.norma.length ? elenco(v.norma) : null);
+  parte('Atti', v.atti && v.atti.length ? elenco(v.atti) : null, v.misure ? [el('h3', null, 'Misure e provvedimenti'), el('p', null, v.misure)] : null);
+  parte('Autorità', v.proventi ? el('p', null, v.proventi) : null);
+
+  const bott = parti.map(([k, n]) => el('button', {type:'button', on:{click:()=>n.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}, k));
+  const salti = el('div', {class:'salti', role:'navigation', 'aria-label':'Parti della scheda'}, bott);
+  spia = () => {
+    let k = 0; parti.forEach(([,n], j) => { if (n.getBoundingClientRect().top < 130) k = j; });
+    bott.forEach((b,j) => { if (b.classList.contains('on') !== (j===k)) { b.classList.toggle('on', j===k); if (j===k) salti.scrollTo({left:b.offsetLeft-60}); } });
+  };
+  setTimeout(() => spia && spia(), 0);
+  return el('article', null, testa, el('div', {class:'pagina'},
+    el('div', {class:'norme'}, v.violata ? el('div', null, el('span', null, 'Norma violata'), el('b', null, v.violata)) : null,
+      v.sanzionatoria ? el('div', null, el('span', null, 'Norma sanzionatoria'), el('b', null, v.sanzionatoria)) : null,
+      mostraEd && (!lungo || i.righe) ? el('div', null, el('span', null, 'Edittale'), el('b', null, v.edittale)) : null),
+    salti, parti.map(p=>p[1]), segnala(v),
+    el('p', {class:'fonte'}, (STATI[v.stato]||STATI.ver).txt+'. Fonte: '+(v.fonte||'—')+' · '+sez.titolo+(v.rev?' · Rivista il '+v.rev:''))));
+}
+let spia = null;
+window.addEventListener('scroll', () => { if (spia) spia(); }, {passive:true});
 
 /* ---------- segnalazione di un errore sulla scheda ----------
    Il repository è pubblico: su GitHub scrive chi ha un account e leggono tutti.
@@ -169,63 +252,154 @@ function segnala(v){
   return box;
 }
 
-/* ---------- home ---------- */
-function home(){
-  const tot = VOCI.length, ok = VOCI.filter(v=>v.stato==='ok').length, ver = VOCI.filter(v=>v.stato==='ver').length;
-  const stat = (n,l,c) => el('div', {class:'stat '+(c||'')}, el('div', {class:'stat-n'}, n), el('div', {class:'stat-l'}, l));
-  main.replaceChildren(
-    el('section', {class:'hero'},
-      el('div', {class:'eyebrow'}, 'Polizia Municipale di Napoli · U.O. San Lorenzo'),
-      el('h1', null, 'Prontuario unico di ', el('span', {class:'grad'}, 'polizia amministrativa')),
-      el('p', {class:'lead'}, 'Norme, importi, atti e testo del verbale per ogni fattispecie, in un solo posto. Funziona anche offline.'),
-      el('div', {class:'stats'}, stat(SEZIONI.length,'sezioni'), stat(tot,'fattispecie'), stat(ok,'riscontrate sul testo','s-ok'), stat(ver,'da verificare','s-ver'))),
-    el('div', {class:'griglia'}, SEZIONI.map(s => {
-      const n = VOCI.filter(v=>v.sez===s.id || (v.sez2||[]).includes(s.id)).length;
-      return el('a', {class:'card', href:'#'+s.id},
-        el('div', {class:'card-top'}, ico(s.id,'card-ic'), el('span', {class:'card-num'}, String(s.n).padStart(2,'0'))),
-        el('div', {class:'card-t'}, s.titolo), el('div', {class:'card-d'}, s.desc),
-        el('div', {class:'card-n'}, n ? n+' fattispecie' : 'Guida e strumenti', el('span', {class:'card-go'}, '→')));
-    })),
-    el('p', {class:'avviso'}, 'Strumento di consultazione per il personale: non sostituisce i testi normativi. Norme e importi vanno riscontrati sul testo vigente alla data del fatto; le voci «Da verificare» prima della contestazione.')
-  );
-  window.scrollTo(0,0);
+/* ---------- la notte: limiti orari ricavati dalle schede ----------
+   La notte appartiene al giorno in cui il locale ha aperto: fino alle 6 vale il giorno prima. */
+function spostaGiorno(iso, n){ const d = new Date(iso+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function oraRoma(){ const p = new Intl.DateTimeFormat('it-IT', {timeZone:'Europe/Rome', hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).format(new Date()).split(':'); return +p[0] + p[1]/60; }
+function limiteChiusura(v, g){   // «(01:00 dom–gio, 02:00 ven, 03:00 sab)» nel titolo della scheda
+  const k = ['dom','lun','mar','mer','gio','ven','sab'], gs = new Date(g+'T12:00:00Z').getUTCDay();
+  for (const m of v.titolo.matchAll(/(\d\d):00 ([a-z]{3})(?:–([a-z]{3}))?/g)){
+    const a = k.indexOf(m[2]), b = m[3] ? k.indexOf(m[3]) : a;
+    if (a<=b ? gs>=a && gs<=b : gs>=a || gs<=b) return +m[1];
+  }
+  return null;
+}
+function statoNotte(){
+  const h = oraRoma(), adesso = !DATA_RIF;
+  const g = DATA_RIF || (h<6 ? spostaGiorno(oggi(),-1) : oggi()), dopo = spostaGiorno(g,1);
+  const vale = v => v.vigenza && g>=v.vigenza.dal && dopo<=v.vigenza.al;
+  const ch = VOCI.find(v => /^os32|^os/.test(v.id) && /chiusura/.test(v.id) && /movida/.test(v.titolo) && vale(v) && limiteChiusura(v,g)!=null);
+  const asp = VOCI.find(v => /asporto/.test(v.id) && /movida/.test(v.titolo) && vale(v));
+  const deroga = !!(ch && (ch.vigenza.deroghe||[]).some(d => d[0]===g));
+  return {h, adesso, g, ch, asp, deroga, lim: ch ? limiteChiusura(ch,g) : null, festa:/-(12-31|08-15)$/.test(g)};
+}
+function giornoIt(iso){ return new Intl.DateTimeFormat('it-IT', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z')); }
+function bandaNotte(){
+  const n = statoNotte(), pc = o => (o<6 ? o+24-20 : o-20)*10;   // 20:00 = 0%, 06:00 = 100%
+  const g2 = spostaGiorno(n.g,1), stessoMese = n.g.slice(0,7)===g2.slice(0,7);
+  const notteDel = 'Notte tra '+(stessoMese ? giornoIt(n.g).replace(/ \S+$/,'') : giornoIt(n.g))+' e '+giornoIt(g2)+'. ';
+  const os = n.ch ? n.ch.titolo.split(' movida')[0] : '';
+  /* prima riga piccola, seconda gigante: l'orario si legge a colpo d'occhio */
+  const [sopra, grande] = n.deroga ? ['Movida: orari', 'in deroga'] : n.ch ? ['Movida: chiusura entro le ore', String(n.lim).padStart(2,'0')+':00'] : ['Movida', 'nessuna ordinanza in elenco'];
+  const titolo = [el('span', null, sopra+' '), el('b', {class:n.ch && !n.deroga ? 'ora' : grande.length<12 ? 'parola' : ''}, grande)];
+  const sub = notteDel+(n.deroga ? os+' non si applica in questa notte di festa. Restano ferme le altre norme, per esempio quelle sul rumore.'
+    : n.ch ? os+', solo nelle aree movida.'+(n.g===n.ch.vigenza.dal?' Primo giorno: controlla l\'ora di pubblicazione all\'Albo.':'')
+    : 'Controlla l\'Albo Pretorio prima di contestare gli orari.');
+  const V = id => VOCI.find(v=>v.id===id);
+  const righe = [];
+  if (n.ch && !n.deroga) righe.push(['Locali in area movida', n.lim, n.ch]);
+  if (n.asp && !n.deroga) righe.push(['Alcolici da asporto, area movida', 24, n.asp]);
+  if (!n.festa) righe.push(['Alcolici da asporto, negozi di vicinato', 24, V('alc-asporto24')]);
+  righe.push(['Asporto in vetro e lattine', 24, V('alc-vetro-vendita')]);
+  if (!n.festa) righe.push(['Alcolici serviti nei locali', 3, V('alc-somm36')]);
+  const inScala = n.adesso && (n.h>=20 || n.h<6);
+  const hh = String(Math.floor(n.h)).padStart(2,'0')+':'+String(Math.floor(n.h%1*60+.01)).padStart(2,'0');
+  return el('section', {class:'notte'}, el('div', null,
+    el('div', {class:'n-top'}, el('b', null, 'Prontuario unico'), tastoLuce()),
+    el('div', {class:'n-griglia'},
+      el('div', null, el('h1', null, titolo), el('p', {class:'n-sub'}, sub)),
+      el('div', {class:'n-corpo'},
+        el('div', {class:'n-ore', 'aria-hidden':'true'}, ['20','22','24','02','04','06'].map(o=>el('span', null, o))),
+        righe.filter(r=>r[2]).map(([l,o,v]) => el('a', {class:'n-riga', href:'#'+v.sez+'/'+v.id},
+          el('span', {class:'n-lab'}, l, el('b', null, 'fino alle '+String(o).padStart(2,'0'))),
+          el('span', {class:'n-bar'}, el('i', {style:'width:'+pc(o)+'%'}), inScala ? el('u', {style:'left:'+pc(n.h)+'%'}) : null))),
+        inScala ? el('div', {class:'n-ora', style:'left:'+Math.max(6,Math.min(94,pc(n.h)))+'%'}, el('span', null, 'ora '+hh)) : null)),
+    el('p', {class:'n-piede'}, 'Tocca una riga per aprire la scheda. Salvo diversa disposizione del Questore.')));
 }
 
-/* ---------- sezione ---------- */
+/* ---------- benvenuto e novità ----------
+   Un solo riquadro alla volta, in prima pagina: prima il benvenuto, poi le novità non ancora viste.
+   Non blocca la pagina: orario, ricerca e sezioni restano utilizzabili. */
+const MEMO = {};
+function leggi(k){ try { return JSON.parse(localStorage.getItem(k)) || MEMO[k]; } catch(e){ return MEMO[k]; } }
+function scrivi(k, v){ MEMO[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function riquadro(titolo, corpo, tasti, chiudi, fuoco){
+  const vecchio = $('.benv'); if (vecchio) vecchio.remove();
+  const box = el('section', {class:'benv', 'aria-labelledby':'benv-t', on:{keydown:e=>{ if (e.key==='Escape') chiudi(); }}},
+    el('h2', {id:'benv-t', tabindex:'-1'}, titolo), corpo, el('div', {class:'benv-az'}, tasti));
+  main.append(box);
+  if (fuoco) $('#benv-t').focus({preventScroll:true});
+}
+function benvenuto(da){
+  const chiudi = () => { scrivi('prontuario-benvenuto', 1); $('.benv').remove(); if (da) da.focus({preventScroll:true}); else avvisoNovita(); };
+  riquadro(da ? 'Informazioni' : 'Benvenuto', [
+    el('p', null, 'Norme, importi e verbali per i controlli di polizia amministrativa a Napoli. Strumento di lavoro, non pubblicazione ufficiale.'),
+    el('ul', null,
+      el('li', null, el('b', null, 'Cerca'), ' una parola, un articolo o una sezione'),
+      el('li', null, el('b', null, 'Completa'), ' i campi gialli e copia il verbale'),
+      el('li', null, el('b', null, 'Segnala un errore'), ' in fondo a ogni scheda'))],
+    el('button', {class:'btn', type:'button', on:{click:chiudi}}, da ? 'Chiudi' : 'Ho capito'), chiudi, da);
+}
+const linkVoce = id => { const v = VOCI.find(x=>x.id===id); return v ? '#'+v.sez+'/'+v.id : '#novita'; };
+const quandoVale = n => (n.dal>oggi() ? 'In vigore dal ' : 'Dal ')+fmtData(n.dal);
+function avvisoNovita(){
+  const viste = leggi('prontuario-novita') || [], limite = spostaGiorno(oggi(), -60);
+  const nuove = NOVITA.filter(n => !viste.includes(n.id) && n.dal >= limite);
+  if (!nuove.length) return;
+  const n = nuove[0], segna = () => scrivi('prontuario-novita', NOVITA.map(x=>x.id));
+  const chiudi = () => { segna(); $('.benv').remove(); };
+  riquadro('Novità', [
+    el('p', null, el('b', null, n.titolo)), el('p', null, quandoVale(n)+'. '+n.testo),
+    nuove.length>1 ? el('p', null, el('a', {href:'#novita', on:{click:segna}}, nuove.length===2 ? 'Vedi un\'altra novità' : 'Vedi altre '+(nuove.length-1)+' novità')) : null],
+    [el('a', {class:'btn', href:linkVoce(n.schede[0]), on:{click:segna}}, 'Apri la scheda'), el('button', {class:'btn-seg', type:'button', on:{click:chiudi}}, 'Chiudi')], chiudi);
+}
+function paginaNovita(){
+  main.replaceChildren(barra('#','Indice'), el('div', {class:'pagina'},
+    el('div', {class:'sez-t'}, el('h1', null, 'Novità'), el('p', null, 'Ordinanze e modifiche inserite nel prontuario, dalla più recente.')),
+    NOVITA.map(n => el('section', {class:'nov'}, el('p', {class:'nov-d'}, quandoVale(n)), el('h2', null, n.titolo), el('p', null, n.testo),
+      el('div', {class:'righe'}, n.schede.map(id=>VOCI.find(v=>v.id===id)).filter(Boolean).map(v=>rigaVoce(v)))))));
+}
+
+/* ---------- home ---------- */
+const GRUPPI = [['Attività e locali',['comm','somm','ric','unesco','cap']],['Notte e rumore',['ord','alcol','acu']],['Strada e decoro',['suolo','rpu','arte']],['Strumenti',['isp','doc','gen','all']]];
+const quante = id => VOCI.filter(v=>v.sez===id || (v.sez2||[]).includes(id)).length;
+const NOMI_SPEC = {isp:'Guidata', doc:'Fac-simili', gen:'Regole e calcolo', all:'Importi e fonti'};
+function home(){
+  main.replaceChildren(bandaNotte(), el('div', {class:'casa'},
+    GRUPPI.flatMap(([t, ids]) => [el('h2', null, t), el('div', {class:'pezzi'}, ids.map(id => { const s = SEZIONI.find(x=>x.id===id);
+      return el('a', {class:'pezzo', href:'#'+id}, el('b', null, s.titolo), el('span', {class:'pz'}, NOMI_SPEC[id] || quante(id)+' schede', ico(id))); }))]),
+    el('div', {class:'piede'},
+      el('p', null, 'Strumento di consultazione per il personale: non sostituisce i testi normativi. Norme e importi vanno riscontrati sul testo vigente alla data del fatto; le voci «Da verificare» prima della contestazione.'),
+      el('p', null, 'Ideato da A.C. Ferrara. Versione '+VERSIONE+', aggiornata al '+fmtData(AGGIORNATO)+', '+VOCI.length+' schede.'),
+      el('div', {class:'piede-az'}, el('a', {class:'btn-seg', href:'#novita'}, 'Novità'),
+        el('button', {class:'btn-seg', type:'button', on:{click:e=>benvenuto(e.currentTarget)}}, 'Informazioni')))));
+  if (leggi('prontuario-benvenuto')) avvisoNovita(); else benvenuto();
+}
+
+/* ---------- sezione: elenco e scheda ---------- */
 const EXTRA = {};
+const LARGO = matchMedia('(min-width:1024px)');
+const FILTRO = {};
+function barra(href, testo){ return el('div', {class:'barra'}, el('a', {class:'ind', href}, ico('freccia'), el('span', null, testo)), tastoLuce()); }
 function sezione(id, voceId){
   const s = SEZIONI.find(x=>x.id===id);
   if (!s) return home();
   const voci = VOCI.filter(v=>v.sez===id || (v.sez2||[]).includes(id));
   if (id==='ord'){ const peso = v => { const g = statoVigenza(v.vigenza); return !g ? 1 : g.cls==='b-scad' ? 2 : 0; }; voci.sort((a,b)=>peso(a)-peso(b)); }
-  const lista = el('div', {class:'lista'});
-  let filtro = 'tutte';
-  const FILTRI = [['tutte','Tutte'],['VV','VV'],['CC','CC'],['PG','Reato'],['ver','Da verificare']];
-  const chips = el('div', {class:'chips'});
-  function disegna(){
-    const vv = voci.filter(v => filtro==='tutte' || v.verbale===filtro || v.stato===filtro);
-    lista.replaceChildren(...vv.map(v => scheda(v, v.id===voceId)));
-    chips.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f===filtro));
-  }
-  FILTRI.forEach(([k,l]) => {
-    const n = k==='tutte' ? voci.length : voci.filter(v=>v.verbale===k||v.stato===k).length;
-    if (!n) return;
-    chips.append(el('button', {type:'button', 'data-f':k, on:{click:()=>{filtro=k; disegna();}}}, l, el('span', {class:'chip-n'}, n)));
-  });
-  main.replaceChildren(...[
-    el('div', {class:'sez-h'},
-      el('a', {href:'#', class:'indietro'}, ico('freccia'), 'Indice'),
-      el('div', {class:'sez-tit'}, ico(id,'sez-ic'), el('div', null,
-        el('div', {class:'eyebrow'}, 'Sezione '+String(s.n).padStart(2,'0')),
-        el('h2', null, s.titolo))),
-      el('p', null, s.desc)),
-    EXTRA[id] ? EXTRA[id]() : null,
-    voci.length ? el('div', {class:'lista-h'}, el('h3', null, 'Fattispecie'), chips) : null,
-    voci.length ? lista : null
-  ].filter(Boolean));
+  const voce = voceId && VOCI.find(v=>v.id===voceId);
+  const titolo = el('div', {class:'sez-t'}, el('h1', null, s.titolo), el('p', null, s.desc));
+  const guida = EXTRA[id] ? el('div', {class:'guida', id:'guida'}, EXTRA[id]()) : null;
+  if (!voci.length){ main.replaceChildren(barra('#','Indice'), el('div', {class:'pagina'}, titolo, guida)); return; }
+
+  const righe = el('div', {class:'righe'}), chips = el('div', {class:'chips lista-h'});
+  let filtro = FILTRO[id] || 'tutte';
+  const aperta = voce || (LARGO.matches && !guida ? voci[0] : null);
+  const disegna = () => {
+    FILTRO[id] = filtro;
+    righe.replaceChildren(...voci.filter(v => filtro==='tutte' || v.verbale===filtro || v.stato===filtro).map(v => rigaVoce(v, aperta && v.id===aperta.id)));
+    chips.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.f===filtro); b.setAttribute('aria-pressed', b.dataset.f===filtro); });
+  };
+  const gruppi = [['VV','VV'],['CC','CC'],['PG','Reati'],['ver','Da verificare']].map(([k,l]) => [k,l,voci.filter(v=>v.verbale===k||v.stato===k).length]).filter(x=>x[2] && x[2]<voci.length);
+  if (gruppi.length) [['tutte','Tutte',voci.length],...gruppi].forEach(([k,l,n]) => chips.append(el('button', {type:'button','data-f':k,on:{click:()=>{filtro=k;disegna();}}}, l, el('span',{class:'chip-n'},n))));
   disegna();
-  if (voceId){ const t = $('#v-'+voceId); if (t) t.scrollIntoView({block:'start'}); }
-  else window.scrollTo(0,0);
+  /* sul telefono la data dell'accertamento viene prima dell'elenco, le altre guide dopo */
+  const vaiGuida = guida ? el('button', {type:'button', class:'salto solo-tel', on:{click:()=>document.getElementById('guida').scrollIntoView()}}, id==='ord'?'Data dell\'accertamento e regole comuni ↓':id==='unesco'?'Cerca la strada e calcola il punteggio ↓':'Guida della sezione ↓') : null;
+  const sx = el('div', {class:'elenco'}, barra('#','Indice'), el('div', {class:'pagina'}, titolo, voce?null:vaiGuida, gruppi.length?chips:null, righe));
+  const dx = el('div', {class:'dett'+(!voce && !guida?' auto':'')},
+    aperta ? [barra('#'+id, s.titolo), scheda(aperta)] : el('div', {class:'pagina'}, guida));
+  if (guida && voce && LARGO.matches) sx.querySelector('.sez-t').append(el('a', {class:'salto', href:'#'+id}, 'Strumenti e guida della sezione'));
+  main.replaceChildren(el('div', {class:'coppia'+(voce?' ha-voce':'')}, sx, dx));
+  if (!voce && !LARGO.matches) { COPIA_ORA = null; spia = null; }
 }
 
 /* ---------- parte generale ---------- */
@@ -398,10 +572,10 @@ EXTRA.ord = () => {
   const vigenti = ord.filter(v=>statoVigenza(v.vigenza).cls==='b-vig');
   const inDeroga = ord.filter(v=>statoVigenza(v.vigenza).cls==='b-der');
   const inp = el('input', {type:'date', value:dataRif(), max:'2099-12-31', 'aria-label':'Data dell\'accertamento'});
-  const cambia = () => { const x = inp.value; DATA_RIF = (x && x !== oggi()) ? x : ''; sezione('ord'); };
+  const cambia = () => { const x = inp.value; DATA_RIF = (x && x !== oggi()) ? x : ''; ridisegna(); };
   inp.addEventListener('change', cambia);
   const btnOggi = el('button', {class:'btn', type:'button'}, 'Oggi');
-  btnOggi.addEventListener('click', ()=>{ DATA_RIF=''; sezione('ord'); });
+  btnOggi.addEventListener('click', ()=>{ DATA_RIF=''; ridisegna(); });
   const quando = DATA_RIF ? 'al '+fmtData(DATA_RIF) : 'oggi ('+fmtData(oggi())+')';
   return el('div', null,
     el('div', {class:'box data-acc'+(DATA_RIF?' passata':'')},
@@ -424,16 +598,16 @@ EXTRA.ord = () => {
 EXTRA.all = () => el('div', null,
   el('div', {class:'box'},
     el('h3', null, 'Tabella riepilogativa degli importi'),
-    el('div', {class:'scroll'}, el('table', {class:'tab'},
-      el('thead', null, el('tr', null, ['Sez.','Fattispecie','Sanzionatoria','Edittale','Misura ridotta','Verb.','Stato'].map(h=>el('th',null,h)))),
+    el('div', {class:'scroll'}, el('table', {class:'tab t-imp'},
+      el('thead', null, el('tr', null, [['Sez.','c-sez'],['Fattispecie'],['Sanzionatoria','c-san'],['Edittale','c-ed'],['Misura ridotta'],['Verb.'],['Stato','c-st']].map(h=>el('th',{class:h[1]},h[0])))),
       el('tbody', null, VOCI.filter(v=>v.edittale && v.edittale!=='—').map(v => {
         const s = SEZIONI.find(x=>x.id===v.sez);
         return el('tr', null,
-          el('td', null, s.n),
+          el('td', {class:'c-sez'}, s.n),
           el('td', null, el('a', {href:'#'+v.sez+'/'+v.id}, v.titolo)),
-          el('td', null, v.sanzionatoria), el('td', null, v.edittale),
+          el('td', {class:'c-san'}, v.sanzionatoria), el('td', {class:'c-ed'}, v.edittale),
           el('td', null, (v.pmr||'').split(' — ')[0]), el('td', null, v.verbale),
-          el('td', null, el('span', {class:'b '+STATI[v.stato].cls}, STATI[v.stato].txt)));
+          el('td', {class:'c-st'}, STATI[v.stato].txt));
       }))))),
   el('div', {class:'box'},
     el('h3', null, 'Autorità e proventi'),
@@ -482,14 +656,14 @@ function articoli(s){
   return out;
 }
 const IDX_V = VOCI.map(v => ({v,
-  t: norm(testoVoce(v)),
+  t: norm(testoVoce(v)+' '+[].concat(v.norma||[]).join(' ')),
   tit: norm(v.titolo),
   artN: articoli((v.violata||'')+' ; '+(v.sanzionatoria||'')),
   artA: articoli(testoVoce(v))}));
 function parolaIntera(t, w){ return new RegExp('(^|[^\\w/])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\w/])').test(t); }
 function ricerca(q){
   let qn = norm(q).trim();
-  if (!qn) return route();
+  if (!qn) return null;
   /* articolo cercato: «art 20», «art. 20 bis», oppure un numero da solo */
   let art = null;
   const ma = qn.match(/\bartt?\.?\s*(\d+)(?:\s*-?\s*(bis|ter|quater|quinquies|sexies))?\b/);
@@ -506,31 +680,111 @@ function ricerca(q){
     const punti = x => parole.reduce((s,w)=>s+(x.tit.includes(w)?3:0)+(norm(x.v.violata+' '+x.v.sanzionatoria).includes(w)?2:0),0);
     prime = r.sort((a,b)=>punti(b)-punti(a));
   }
-  const tot = prime.length + seconde.length;
   const titolo = art ? 'Art. '+art.replace('-',' ')+(parole.length?' + «'+parole.join(' ')+'»':'') : '«'+q+'»';
-  main.replaceChildren(...[
-    el('div', {class:'sez-h'}, el('a', {href:'#', class:'indietro'}, ico('freccia'), 'Indice'), el('h2', null, tot+' risultati per '+titolo)),
-    art && prime.length ? el('h3', {class:'ris-h'}, 'Violazioni con l\'art. '+art.replace('-',' ')+' nella norma ('+prime.length+')') : null,
-    ...prime.map(x=>scheda(x.v,false)),
-    seconde.length ? el('h3', {class:'ris-h'}, 'Lo citano solo nelle note o nelle verifiche ('+seconde.length+')') : null,
-    ...seconde.map(x=>scheda(x.v,false)),
-    tot ? null : el('p', {class:'nota'}, 'Nessuna voce. Prova con un\'altra parola (es. asporto, dehors, minori, vetro) o con «art. 20 cds».'),
-    art && tot ? el('p', {class:'piccolo'}, 'Per restringere aggiungi la legge: «art. 20 cds», «art. 13 reg. p.u.», «art. 145 l.r.».') : null
-  ].filter(Boolean));
+  return {art, prime:prime.map(x=>x.v), seconde:seconde.map(x=>x.v), tot:prime.length+seconde.length, titolo};
 }
 
-/* ---------- routing ---------- */
-function route(){
-  const h = decodeURIComponent(location.hash.slice(1));
-  if (!h) return home();
-  const [id, voce] = h.split('/');
-  sezione(id, voce);
+/* ---------- pagina di ricerca ---------- */
+let QUERY = '';
+const RECENTI = 'prontuario-recenti';
+function recenti(){ try { return (JSON.parse(localStorage.getItem(RECENTI))||[]).map(id=>VOCI.find(v=>v.id===id)).filter(Boolean); } catch(e){ return []; } }
+function ricorda(id){ try { localStorage.setItem(RECENTI, JSON.stringify([id,...recenti().map(v=>v.id).filter(x=>x!==id)].slice(0,6))); } catch(e){} }
+function paginaCerca(){
+  const inp = el('input', {id:'q', type:'search', placeholder:'Parola o articolo', autocomplete:'off', enterkeyhint:'search', 'aria-label':'Cerca nel prontuario'});
+  inp.value = QUERY;
+  const ris = el('div', {class:'ris', 'aria-live':'polite'});
+  const mostra = () => {
+    QUERY = inp.value.trim();
+    const r = ricerca(QUERY);
+    if (!r){
+      const rec = recenti();
+      ris.replaceChildren(...[el('h2', null, 'Prova con'),
+        el('div', {class:'chips'}, ['asporto','dehors','minori','vetro','musica','B&B','art. 20 cds','art. 145'].map(t => el('button', {type:'button', on:{click:()=>{ inp.value=t; mostra(); }}}, t))),
+        rec.length ? el('h2', null, 'Aperte di recente') : null,
+        rec.length ? el('div', {class:'righe'}, rec.map(v=>rigaVoce(v))) : null].filter(Boolean));
+      return;
+    }
+    ris.replaceChildren(...[
+      el('h2', null, r.tot+(r.tot===1?' risultato per ':' risultati per ')+r.titolo),
+      r.art && r.prime.length ? el('p', {class:'piccolo', style:'margin-bottom:10px'}, 'Violazioni con l\'art. '+r.art.replace('-',' ')+' nella norma') : null,
+      el('div', {class:'righe'}, r.prime.map(v=>rigaVoce(v))),
+      r.seconde.length ? el('h2', null, 'Lo citano solo nelle note o nelle verifiche ('+r.seconde.length+')') : null,
+      el('div', {class:'righe'}, r.seconde.map(v=>rigaVoce(v))),
+      r.tot ? null : el('p', null, 'Nessuna scheda. Prova con un\'altra parola, per esempio asporto, dehors, minori, vetro, oppure con «art. 20 cds».'),
+      r.art && r.tot ? el('p', {class:'piccolo', style:'margin-top:14px'}, 'Per restringere aggiungi la legge: «art. 20 cds», «art. 13 reg. p.u.», «art. 145 l.r.».') : null].filter(Boolean));
+  };
+  let t; inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(mostra, 120); });
+  inp.addEventListener('keydown', e => { if (e.key==='Enter') inp.blur(); });
+  mostra();
+  main.replaceChildren(el('div', {class:'pagina'}, el('div', {class:'cerca-c'}, el('label', null, ico('cerca'), inp), el('a', {href:'#'}, 'Chiudi')), ris));
 }
-window.addEventListener('hashchange', () => { $('#q').value=''; route(); });
-let t;
-$('#q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(()=>ricerca(e.target.value.trim()), 150); });
-document.addEventListener('keydown', e => { if ((e.key==='/' || (e.key==='k' && (e.metaKey||e.ctrlKey))) && document.activeElement!==$('#q')) { e.preventDefault(); $('#q').focus(); } if (e.key==='Escape' && document.activeElement===$('#q')) { $('#q').value=''; $('#q').blur(); route(); } });
-$('#search-ico').append(ico('cerca'));
-$('#agg').textContent = 'v'+VERSIONE+' · aggiornato al '+fmtData(AGGIORNATO);
+/* apertura dal pulsante: disegna e mette il cursore nello stesso tocco, così la tastiera si apre anche su iPhone */
+function apriCerca(e){
+  if (e) e.preventDefault();
+  if (location.hash !== '#cerca') { location.hash = 'cerca'; route(); }
+  const q = $('#q'); q.focus(); q.select();
+}
+
+/* ---------- giorno e notte ---------- */
+function tastoLuce(){
+  const b = el('button', {type:'button', class:'luce'}), giorno = () => document.documentElement.dataset.luce==='giorno';
+  const segna = () => { b.replaceChildren(ico(giorno()?'luna':'sole')); b.setAttribute('aria-label', giorno()?'Passa ai colori per la notte':'Passa ai colori per il sole'); b.title = b.getAttribute('aria-label'); };
+  b.addEventListener('click', () => {
+    const n = giorno()?'notte':'giorno', cambia = () => { document.documentElement.dataset.luce = n; segna(); };
+    try { localStorage.setItem('prontuario-luce', n); } catch(e){}
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) { cambia(); return; }
+    const q = b.getBoundingClientRect(), x = q.left+q.width/2, y = q.top+q.height/2, raggio = Math.hypot(Math.max(x, innerWidth-x), Math.max(y, innerHeight-y));
+    document.startViewTransition(cambia).ready.then(() => document.documentElement.animate(
+      {clipPath:[`circle(0 at ${x}px ${y}px)`, `circle(${raggio}px at ${x}px ${y}px)`]},
+      {duration:480, easing:'cubic-bezier(.3,0,.2,1)', pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
+  });
+  segna(); return b;
+}
+try { document.documentElement.dataset.luce = localStorage.getItem('prontuario-luce')==='giorno' ? 'giorno' : 'notte'; } catch(e){}
+
+/* su iPhone lo stato premuto dei tasti funziona solo se la pagina ascolta il tocco */
+document.addEventListener('touchstart', ()=>{}, {passive:true});
+
+/* ---------- navigazione fissa ---------- */
+function disegnaDock(id, voce){
+  const cerca = (cls, t) => el('a', {class:cls, href:'#cerca', 'aria-label':'Cerca', on:{click:apriCerca}}, ico('cerca'), t);
+  $('#dock').replaceChildren(...[
+    el('a', {class:'q', href:'#', 'aria-label':'Indice'}, ico('casa')),
+    COPIA_ORA ? cerca('q') : cerca('lungo', 'Cerca parola o articolo'),
+    COPIA_ORA ? pulsanteCopia('azione') : el('a', {class:'q', href:'#isp', 'aria-label':'Checklist di ispezione'}, ico('isp'))]);
+  const l = $('#lato'), y = l.scrollTop;
+  l.replaceChildren(el('b', null, el('a', {href:'#'}, 'Prontuario unico')),
+    el('a', {class:'l-c', href:'#cerca', on:{click:apriCerca}}, ico('cerca'), 'Cerca', el('kbd', null, '/')),
+    ...GRUPPI.flatMap(([t, ids]) => [el('h2', null, t), ...ids.map(k => { const s = SEZIONI.find(x=>x.id===k);
+      return el('a', {class:'l-v', href:'#'+k, 'aria-current':k===id?'page':null}, ico(k), el('span', null, s.titolo), el('span', null, quante(k)||'')); })]), tastoLuce());
+  l.scrollTop = y;
+}
+
+/* ---------- routing ----------
+   Tornando indietro si ritrova il punto in cui si era; aprendo una pagina nuova si parte dall'alto. */
+try { history.scrollRestoration = 'manual'; } catch(e){}
+const PILA = [], POS_Y = {};
+let ORA = null;
+window.addEventListener('scroll', () => { if (ORA != null && location.hash === ORA) POS_Y[ORA] = scrollY; }, {passive:true});
+function route(){
+  const hash = location.hash;
+  if (hash === ORA) return;
+  const el0 = $('.coppia > .elenco'), yEl = el0 ? el0.scrollTop : 0, sezPrima = (ORA||'').slice(1).split('/')[0];
+  const indietro = PILA.length > 1 && PILA[PILA.length-2] === hash;
+  if (indietro) PILA.pop(); else PILA.push(hash);
+  ORA = hash; COPIA_ORA = null; spia = null;
+  const [id, voce] = decodeURIComponent(hash.slice(1)).split('/');
+  if (id==='cerca') paginaCerca(); else if (id==='novita') paginaNovita(); else if (!id) home(); else sezione(id, voce);
+  if (voce) ricorda(voce);
+  disegnaDock(id, voce);
+  const el1 = $('.coppia > .elenco'); if (el1 && id===sezPrima) el1.scrollTop = yEl;
+  window.scrollTo(0, indietro ? (POS_Y[hash]||0) : 0);
+}
+function ridisegna(){ ORA = null; PILA.pop(); const y = scrollY; route(); window.scrollTo(0, y); }
+window.addEventListener('hashchange', route);
+LARGO.addEventListener('change', ridisegna);
+document.addEventListener('keydown', e => {
+  if ((e.key==='/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) || (e.key==='k' && (e.metaKey||e.ctrlKey))) apriCerca(e);
+});
 route();
 })();

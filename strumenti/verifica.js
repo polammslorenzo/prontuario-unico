@@ -2,9 +2,9 @@
    Non blocca la build: stampa gli avvisi e li salva in verifica.txt. */
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const S = path.join(__dirname, '..', 'src');
-const src = ['dati.js','dati-ricettive.js','correzioni.js'].map(f => fs.readFileSync(path.join(S,f),'utf8')).join('\n');
+const src = ['dati.js','novita.js','dati-ricettive.js','correzioni.js','diciture.js'].map(f => fs.readFileSync(path.join(S,f),'utf8')).join('\n');
 const ctx = {console:{log(){},warn(){}}}; vm.createContext(ctx);
-vm.runInContext(src + '\n;this.VOCI=VOCI;this.SEZIONI=SEZIONI;', ctx);
+vm.runInContext(src + '\n;this.VOCI=VOCI;this.SEZIONI=SEZIONI;this.NOVITA=NOVITA;', ctx);
 const V = ctx.VOCI, oggi = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Rome', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
 const avvisi = [], add = (id, m) => avvisi.push(`[${id}] ${m}`);
 const num = s => parseFloat(String(s).replace(/\./g,'').replace(',','.'));
@@ -36,6 +36,15 @@ for (const v of V){
     const giorni = Math.round((new Date(v.vigenza.al) - new Date(oggi)) / 864e5);
     if (giorni <= 7) add(v.id, `ordinanza in scadenza tra ${giorni} giorni (${v.vigenza.al}): controlla il rinnovo`);
   }
+}
+// novità: id unici, data valida, schede esistenti
+const idn = new Set();
+for (const n of ctx.NOVITA){
+  if (idn.has(n.id)) add('novità '+n.id, 'id duplicato'); idn.add(n.id);
+  if (!/^\d{4}-\d\d-\d\d$/.test(n.dal||'')) add('novità '+n.id, 'data non valida');
+  if (!n.titolo || !n.testo) add('novità '+n.id, 'manca titolo o testo');
+  if (!(n.schede||[]).length) add('novità '+n.id, 'nessuna scheda collegata');
+  for (const x of n.schede||[]) if (!ids.has(x)) add('novità '+n.id, `scheda inesistente: ${x}`);
 }
 // stessa sanzionatoria, importi diversi
 const per = {};
