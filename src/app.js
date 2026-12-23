@@ -198,8 +198,10 @@ function scheda(v){
   if (v.testo){ const f = foglioVerbale(v); COPIA_ORA = f.testo; parte('Verbale', f.nodo, pulsanteCopia('copia-largo')); }
   parte('Quando si contesta', v.descr ? el('p', {class:'sommario'}, v.descr) : null,
     v.note ? el('div', {class:'nota'}, el('b', null, 'Attenzione'), v.note) : null);
+  parte('Approfondimento', (v.approf||[]).map(([t, p]) => [el('h3', null, t), elenco(p)]).flat());
   parte('Verifiche', v.verifiche && v.verifiche.length ? elenco(v.verifiche) : null);
   parte('Norma', v.norma && v.norma.length ? elenco(v.norma) : null);
+  parte('Sentenze', v.casi && v.casi.length ? elenco(v.casi) : null);
   parte('Atti', v.atti && v.atti.length ? elenco(v.atti) : null, v.misure ? [el('h3', null, 'Misure e provvedimenti'), el('p', null, v.misure)] : null);
   parte('Autorità', v.proventi ? el('p', null, v.proventi) : null);
 
@@ -378,7 +380,9 @@ function sezione(id, voceId){
   if (!s) return home();
   const voci = VOCI.filter(v=>v.sez===id || (v.sez2||[]).includes(id));
   if (id==='ord'){ const peso = v => { const g = statoVigenza(v.vigenza); return !g ? 1 : g.cls==='b-scad' ? 2 : 0; }; voci.sort((a,b)=>peso(a)-peso(b)); }
-  if (id==='spett') voci.sort((a,b)=>(a.sez!==id)-(b.sez!==id));   // prima le schede proprie, poi quelle collegate
+  /* pubblico spettacolo: le schede sono raccolte per tipo di violazione */
+  const gruppiVoci = id==='spett' ? GRUPPI_SPETT : null;
+  if (gruppiVoci){ const ord = gruppiVoci.flatMap(g=>g[1]), pos = v => { const i = ord.indexOf(v.id); return i<0 ? 999 : i; }; voci.sort((a,b)=>pos(a)-pos(b)); }
   const voce = voceId && VOCI.find(v=>v.id===voceId);
   const titolo = el('div', {class:'sez-t'}, el('h1', null, s.titolo), el('p', null, s.desc));
   const guida = EXTRA[id] ? el('div', {class:'guida', id:'guida'}, EXTRA[id]()) : null;
@@ -389,14 +393,19 @@ function sezione(id, voceId){
   const aperta = voce || (LARGO.matches && !guida ? voci[0] : null);
   const disegna = () => {
     FILTRO[id] = filtro;
-    righe.replaceChildren(...voci.filter(v => filtro==='tutte' || v.verbale===filtro || v.stato===filtro).map(v => rigaVoce(v, aperta && v.id===aperta.id)));
+    let ultimo = null;
+    righe.replaceChildren(...voci.filter(v => filtro==='tutte' || v.verbale===filtro || v.stato===filtro).flatMap(v => {
+      const r = rigaVoce(v, aperta && v.id===aperta.id), g = gruppiVoci && (gruppiVoci.find(x=>x[1].includes(v.id))||['Altre'])[0];
+      if (!g || g===ultimo) return [r];
+      ultimo = g; return [el('h2', {class:'vr-g'}, g), r];
+    }));
     chips.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.f===filtro); b.setAttribute('aria-pressed', b.dataset.f===filtro); });
   };
   const gruppi = [['VV','VV'],['CC','CC'],['PG','Reati'],['ver','Da verificare']].map(([k,l]) => [k,l,voci.filter(v=>v.verbale===k||v.stato===k).length]).filter(x=>x[2] && x[2]<voci.length);
   if (gruppi.length) [['tutte','Tutte',voci.length],...gruppi].forEach(([k,l,n]) => chips.append(el('button', {type:'button','data-f':k,on:{click:()=>{filtro=k;disegna();}}}, l, el('span',{class:'chip-n'},n))));
   disegna();
   /* sul telefono la data dell'accertamento viene prima dell'elenco, le altre guide dopo */
-  const vaiGuida = guida ? el('button', {type:'button', class:'salto solo-tel', on:{click:()=>document.getElementById('guida').scrollIntoView()}}, id==='ord'?'Data dell\'accertamento e regole comuni ↓':id==='unesco'?'Cerca la strada e calcola il punteggio ↓':'Guida della sezione ↓') : null;
+  const vaiGuida = guida ? el('button', {type:'button', class:'salto solo-tel', on:{click:()=>document.getElementById('guida').scrollIntoView()}}, id==='ord'?'Data dell\'accertamento e regole comuni ↓':id==='unesco'?'Cerca la strada e calcola il punteggio ↓':id==='spett'?'Circolo o spettacolo? Titoli, numeri, sentenze ↓':'Guida della sezione ↓') : null;
   const sx = el('div', {class:'elenco'}, barra('#','Indice'), el('div', {class:'pagina'}, titolo, voce?null:vaiGuida, gruppi.length?chips:null, righe));
   const dx = el('div', {class:'dett'+(!voce && !guida?' auto':'')},
     aperta ? [barra('#'+id, s.titolo), scheda(aperta)] : el('div', {class:'pagina'}, guida));
@@ -463,63 +472,181 @@ EXTRA.gen = () => {
 /* ---------- pubblico spettacolo: quale titolo serve ---------- */
 EXTRA.spett = () => {
   const li = (forte, testo) => el('li', null, forte ? el('b', null, forte) : null, testo);
+  const ul = (...x) => el('ul', null, x);
+  const h = t => el('h4', null, t);
+  const p = (...x) => el('p', null, x), pp = (...x) => el('p', {class:'piccolo'}, x);
+  const sk = (id, t) => { const v = VOCI.find(x=>x.id===id); return el('a', {href:'#'+v.sez+'/'+id}, t); };
   const tab = (testa, righe) => el('div', {class:'scroll'}, el('table', {class:'tab'},
-    el('thead', null, el('tr', null, testa.map(h=>el('th', null, h)))),
+    el('thead', null, el('tr', null, testa.map(x=>el('th', null, x)))),
     el('tbody', null, righe.map(r=>el('tr', null, r.map(x=>el('td', null, x)))))));
+  const cap = (titolo, aperto, ...n) => el('details', {class:'box cap', open: aperto ? '' : null}, el('summary', null, el('h3', null, titolo)), n);
+  const RL = ' (da rileggere)';
   return el('div', null,
-  el('div', {class:'box'},
-    el('h3', null, 'Musica nel bar o spettacolo?'),
-    el('p', null, 'Conta quello che vedi durante il controllo, non il nome del locale o il titolo che mostra. La musica resta accessoria se ci sono tutte queste condizioni:'),
-    el('ul', null,
-      li('Somministrazione prevalente:', ' i clienti consumano ai tavoli e la musica accompagna.'),
-      li('Nessuno spazio dedicato:', ' niente pista, palco, pedana o sala allestita per le esibizioni.'),
-      li('Sala come sempre:', ' tavoli non spostati per fare posto al pubblico o al ballo.'),
-      li('Non più di 100 persone:', ' è la soglia delle regole antincendio per musica e karaoke. Se è superata, l\'inquadramento del locale va rivisto.')),
-    el('p', null, 'Se ne manca una, descrivi i segni dello spettacolo:'),
-    el('ul', null,
-      li('', 'ballo, DJ con consolle, luci di scena, pubblico in piedi davanti a chi si esibisce;'),
-      li('', 'biglietto, consumazione obbligatoria o prezzi più alti durante la serata;'),
-      li('', 'serata pubblicizzata come evento, con cadenza fissa (per esempio ogni giovedì).')),
-    el('p', {class:'piccolo'}, 'La serata per una singola ricorrenza, come l\'ultimo dell\'anno, è esente da licenza e agibilità se è accessoria alla ristorazione e il locale non viene trasformato (indicazione del Ministero dell\'Interno). Circolare Vigili del Fuoco n. 674 del 15/1/2026 per le condizioni su musica e karaoke. La musica richiede comunque il titolo acustico: vedi ', el('a', {href:'#acu'}, 'Inquinamento acustico'), '.')),
-  el('div', {class:'box'},
-    el('h3', null, 'Quale titolo serve'),
+
+  cap('Circolo privato o pubblico spettacolo?', true,
+    p('Decide chi può entrare davvero, non lo statuto. Se entra chiunque paghi tessera e biglietto, è un luogo aperto al pubblico e servono licenza e agibilità.'),
+    tab(['','Circolo vero','Circolo solo di nome'], [
+      ['Come si diventa soci','Domanda, ammissione deliberata, tempi reali','Tessera data alla cassa a chi la chiede, insieme al biglietto'],
+      ['Vita associativa','Assemblee, libro soci tenuto, rendiconto approvato','Verbali assenti o fatti in serie, libro soci incompleto'],
+      ['Attività','Culturale, sportiva, ricreativa, assistenziale','Serate da ballo a pagamento'],
+      ['Pubblicità','Avvisi ai soci','Social, volantini, siti di biglietti'],
+      ['Locale','Sede del circolo, bar all\'interno','Pista, consolle, luci, guardaroba, addetti all\'ingresso, insegne e porta sulla strada'],
+      ['Bar','Solo per i soci','Per chiunque, con listino e consumazioni maggiorate'],
+      ['Presenze','Compatibili con i soci iscritti','Centinaia di persone, molte più dei soci']]),
+    h('Cosa contesti in ogni caso'),
+    tab(['Cosa trovi','Cosa fai'], [
+      ['Circolo vero, serata riservata ai soci','Nessuna violazione per lo spettacolo. Controlla titolo del bar e sicurezza dei locali'],
+      ['Circolo vero, molti non soci con invito',sk('sp-circolo-ospiti','Art. 666 c.p. con l\'art. 118 Reg. TULPS')],
+      ['Aperto di fatto a tutti, senza licenza',sk('sp-circolo','Art. 666 c.p., verbale VV')],
+      ['Aperto di fatto a tutti, senza agibilità',sk('sp-circolo-agib','Art. 681 c.p., notizia di reato, insieme all\'art. 666')],
+      ['Il bar serve anche i non soci',sk('sp-circolo-nonsoci','Somministrazione al pubblico senza titolo')],
+      ['Il bar serve i soci, ma senza titolo',sk('sp-circolo-somm','D.P.R. 235/2001')],
+      ['Insegna del bar o ingresso dalla strada',sk('sp-circolo-insegna','Segnalazione al SUAP, D.M. 564/1992')],
+      ['Troppe persone o uscite chiuse',sk('sp-prescrizioni','Art. 681 c.p.')]]),
+    pp('Gli indizi del Ministero dell\'Interno (circolare 30/4/1996): biglietto pagato volta per volta anche da non soci, tessere rilasciate senza formalità, pubblicità rivolta a tutti, locale con struttura da impresa, molte persone (riferimento: oltre 100 posti).')),
+
+  cap('Circolo: come si svolge l\'accertamento', false,
+    h('Prima di entrare'),
+    ul(li('', 'Visura camerale, registro del Terzo settore, pratiche SUAP su somministrazione, licenza e agibilità.'),
+       li('', 'Schermate datate di post, eventi, prezzi e siti di biglietti.'),
+       li('', 'Osservazione esterna di 30-60 minuti: fila, addetti, insegne, modo di entrare. Fotografie con l\'ora.')),
+    h('Dentro'),
+    ul(li('', 'Come viene fatta la tessera: chi la rilascia, quali dati chiede, quanto tempo passa, quanto si paga.'),
+       li('', 'Legale rappresentante, gestore di fatto, DJ, baristi e addetti.'),
+       li('', 'Conta dei presenti e confronto con libro soci, capienza e superficie utile.'),
+       li('', 'Dichiarazioni di 5-10 avventori.')),
+    h('Domande agli avventori'),
+    el('ol', null, ['È iscritto al circolo? Da quando?','Quanto ha pagato per entrare?','La tessera le è stata fatta stasera all\'ingresso?','Come ha saputo della serata?','Ha mai partecipato a un\'assemblea dei soci?'].map(x=>el('li', null, x))),
+    h('Documenti da acquisire'),
+    ul(li('', 'Statuto, atto costitutivo e libro soci.'),
+       li('', 'Verbali di assemblee e direttivo degli ultimi 24 mesi, rendiconto.'),
+       li('', 'Registro di cassa e corrispettivi.'),
+       li('', 'Titolo per la somministrazione, eventuali licenza, agibilità e SCIA antincendio.'),
+       li('', 'Contratti di DJ e organizzatori, documenti SIAE.')),
+    h('Dopo'),
+    ul(li('', 'Annotazione di P.G. con ogni indizio descritto (art. 357 c.p.p.).'),
+       li('', 'Un verbale per ogni illecito amministrativo.'),
+       li('', 'Atti al SUAP; segnalazioni a Ispettorato del lavoro, Guardia di Finanza, SIAE e Vigili del Fuoco.'))),
+
+  cap('Musica nel bar o spettacolo?', false,
+    p('Conta quello che vedi durante il controllo, non il nome del locale o il titolo che mostra.'),
+    el('ol', null,
+      li('L\'attività principale è servire cibi e bevande?', ' Se no, è pubblico spettacolo.'),
+      li('C\'è musica?', ' Se no, è un normale pubblico esercizio.'),
+      li('Restano vere tutte queste condizioni?', ' Musica non prevalente, nessuno spazio dedicato, disposizione della sala invariata, non più di 100 persone. Se sì, la musica è accessoria. Se ne manca una, l\'inquadramento va rivisto.'),
+      li('È spettacolo?', ' Servono licenza o SCIA e la verifica del locale (artt. 68 e 80 TULPS).')),
+    tab(['','Bar o ristorante','Discoteca o sala da ballo'], [
+      ['Attività principale','Somministrazione','Ballo e trattenimento'],
+      ['Pubblico','Consuma e ascolta','Balla e partecipa'],
+      ['Spazi per lo spettacolo','Assenti, anche di fatto','Presenti e attrezzati'],
+      ['Disposizione della sala','Quella di sempre','Pensata per l\'evento'],
+      ['Irregolarità tipica','La musica diventa prevalente','Manca un titolo o non corrisponde']]),
+    h('Tre parole da non confondere'),
+    ul(li('Allietamento:', ' musica di sottofondo, radio, TV, anche dal vivo, ascoltata mentre si consuma. È libero.'),
+       li('Spettacolo:', ' il pubblico assiste, come a un concerto o a teatro.'),
+       li('Trattenimento:', ' il pubblico partecipa, come nel ballo o nel karaoke organizzato.')),
+    p('Scheda da usare: ', sk('sp-bar','bar o ristorante che diventa locale da ballo'), '.'),
+    pp('La serata per una singola ricorrenza, come l\'ultimo dell\'anno, è esente se è accessoria alla ristorazione e il locale non viene trasformato. Non lo è più se si ripete, per esempio ogni fine settimana. La musica richiede comunque il titolo acustico: vedi ', el('a', {href:'#acu'}, 'Inquinamento acustico'), '.')),
+
+  cap('Quale titolo serve', false,
     tab(['Caso','Titolo','Sicurezza del locale'], [
       ['Fino a 200 partecipanti, entro le ore 24 del giorno di inizio (artt. 68 e 69 TULPS)','SCIA al SUAP','Relazione di un tecnico abilitato, se il locale tiene fino a 200 persone'],
       ['Spettacolo dal vivo o proiezione, tra le 8 e l\'1, fino a 2.000 partecipanti, in luogo senza vincoli ambientali, paesaggistici o culturali (art. 7 D.L. 201/2024)','SCIA al SUAP con numero massimo di partecipanti, luogo e orario','Relazione di un tecnico abilitato'],
       ['Tutti gli altri casi, fino a 200 persone di capienza','Licenza del Comune','Relazione di un tecnico abilitato'],
       ['Tutti gli altri casi, oltre 200 persone','Licenza del Comune','Verifica della commissione di vigilanza']]),
-    el('ul', null,
-      li('Serate da ballo:', ' la regola dei 2.000 partecipanti non vale quando è il pubblico a ballare (circolare Min. Interno n. 15015 del 7/5/2024, scritta per la norma precedente, che aveva le stesse parole).'),
-      li('Un evento, una SCIA:', ' ripresentarla ogni notte per lo stesso evento aggira la regola (stessa circolare).'),
-      li('Licenza:', ' l\'art. 68 nomina ancora il Questore, ma la funzione è del Comune (art. 19 D.P.R. 616/1977).'),
-      li('Centro storico:', ' controlla i vincoli del singolo luogo.'))),
-  el('div', {class:'box'},
-    el('h3', null, 'Numeri da ricordare'),
+    h('Documenti da chiedere'),
+    tab(['Locale','Documenti'], [
+      ['Bar, ristorante, pub','SCIA o autorizzazione di somministrazione, notifica sanitaria, titolo acustico se c\'è musica, concessione di suolo e insegne se presenti'],
+      ['Discoteca, sala da ballo','Licenza, agibilità, SCIA antincendio, impatto acustico, titolo e notifica sanitaria del bar'],
+      ['Evento temporaneo','SCIA o licenza, relazione del tecnico, idoneità statica delle strutture, conformità elettrica, mezzi antincendio, SCIA per la somministrazione']]),
+    ul(li('Serate da ballo:', ' la regola dei 2.000 partecipanti non vale quando è il pubblico a ballare (circolare Min. Interno n. 15015 del 7/5/2024, scritta per la norma precedente, che aveva le stesse parole).'),
+       li('Un evento, una SCIA:', ' ripresentarla ogni notte per lo stesso evento aggira la regola (stessa circolare).'),
+       li('Tempi:', ' la SCIA dello spettacolo dal vivo vale dalla presentazione, il Comune può vietare entro 60 giorni. La domanda per i locali di trattenimento va definita in 30 giorni (art. 65 c.3 L. 182/2025), salva la verifica dell\'art. 80.'),
+       li('Licenza:', ' l\'art. 68 nomina ancora il Questore, ma la funzione è del Comune (art. 19 D.P.R. 616/1977).'),
+       li('Centro storico:', ' controlla i vincoli del singolo luogo.'))),
+
+  cap('Commissione di vigilanza', false,
+    p('Verifica solidità, uscite e impianti prima della licenza, e può tornare a controllare. Il parere è scritto e collegiale.'),
+    tab(['','Comunale (art. 141-bis Reg. TULPS)','Provinciale (art. 142 Reg. TULPS)'], [
+      ['Nomina','Sindaco','Prefetto'],
+      ['Quando','Oltre 200 persone, sotto le soglie provinciali','Oltre 1.300 spettatori per cinema, teatri e spettacoli viaggianti; oltre 5.000 per gli altri; attrazioni meccaniche con forti sollecitazioni; dove manca la comunale'],
+      ['Fino a 200 persone','Relazione di un tecnico iscritto all\'albo','']]),
+    ul(li('Chi ne fa parte, a livello comunale:', ' Sindaco o delegato, comandante della polizia municipale o delegato, medico dell\'ASL, dirigente dell\'ufficio tecnico, Vigili del Fuoco, esperto di elettrotecnica.'),
+       li('Allestimenti che si ripetono:', ' nessuna nuova verifica se l\'agibilità è stata data da non più di due anni nello stesso Comune, salvo luoghi che la richiedono.')),
+    h('Di norma non interviene'),
+    ul(li('', 'Piazze e aree urbane senza strutture per il pubblico: restano idoneità statica, impianti elettrici e mezzi antincendio (titolo IX D.M. 19/8/1996).'),
+       li('', 'Sedi di associazioni usate solo per riunioni operative.'),
+       li('', 'Trattenimenti occasionali accessori alla ristorazione.'),
+       li('', 'Bar con karaoke in sala non allestita, fino a 100 persone.'))),
+
+  cap('Numeri da ricordare', false,
     tab(['Soglia','Cosa cambia'], [
       ['Più di 50 persone presenti','Piano di emergenza antincendio, anche in un bar (D.M. 2/9/2021)'],
-      ['Più di 100 persone o 200 mq','SCIA antincendio per i locali di spettacolo (D.P.R. 151/2011, n. 65)'],
-      ['Più di 200 persone','Commissione di vigilanza al posto della relazione del tecnico'],
-      ['Più di 1.300 spettatori','Commissione provinciale per cinema, teatri e spettacoli viaggianti (art. 142 Reg. TULPS)'],
-      ['Più di 5.000 spettatori','Commissione provinciale per gli altri locali e impianti'],
-      ['Ore 24','Oltre, la SCIA fino a 200 persone non basta; servono etilometro e tabelle alcolemiche']]),
-    el('p', null, el('b', null, 'Capienza stimata.'), ' Se nessun titolo la indica: superficie utile per 1,2 nelle sale da ballo e discoteche, per 0,7 nei locali di trattenimento (D.M. 19/8/1996, p. 4.1). Con 200 mq sono 240 e 140 persone. Serve a documentare l\'affollamento, non sostituisce la capienza autorizzata.')),
-  el('div', {class:'box'},
-    el('h3', null, 'Quale violazione contestare'),
-    el('ul', null,
-      li('Manca la licenza:', ' art. 666 c.p., verbale VV, misura ridotta non ammessa.'),
-      li('Manca l\'agibilità o non sono rispettate le prescrizioni di sicurezza:', ' art. 681 c.p., notizia di reato.'),
-      li('Mancano licenza e agibilità:', ' si contestano tutte e due, perché proteggono interessi diversi.'),
-      li('Prescrizioni che non riguardano la sicurezza:', ' artt. 9 e 17 TULPS, notizia di reato.')),
-    el('p', null, el('b', null, 'Sequestro d\'urgenza.'), ' Solo per il reato, se lasciare il locale aperto aggrava il pericolo e non si può attendere il giudice. Gli atti vanno al P.M. entro 48 ore, il P.M. chiede la convalida entro altre 48 (art. 321 c.p.p.).')),
-  el('div', {class:'box'},
-    el('h3', null, 'Circolo che lavora come discoteca: come si accerta'),
-    el('ul', null,
-      li('Prima:', ' visura camerale, pratiche SUAP (somministrazione, licenza, agibilità), schermate datate di post, prezzi e biglietti.'),
-      li('Fuori:', ' fila, addetti all\'ingresso, insegne, come viene data la tessera; fotografie con l\'ora.'),
-      li('Dentro:', ' legale rappresentante, gestore di fatto, DJ e addetti; conta dei presenti e confronto con il libro soci e la capienza.'),
-      li('Documenti:', ' statuto, libro soci, verbali di assemblea, rendiconto, corrispettivi, contratti della serata.'),
-      li('Dopo:', ' annotazione di P.G. con ogni indizio descritto, un verbale per ogni illecito amministrativo, segnalazioni agli altri enti.')),
-    el('p', null, el('b', null, 'Domande agli avventori.'), ' È socio e da quando? Quanto ha pagato per entrare? La tessera le è stata fatta stasera all\'ingresso? Come ha saputo della serata? Ha mai partecipato a un\'assemblea?')));
+      ['Fino a 100 persone','Il locale di trattenimento rispetta comunque le regole su uscite, strutture e impianti, con idoneità da mostrare a ogni controllo (titolo XI D.M. 19/8/1996)'],
+      ['Più di 100 persone o 200 mq','SCIA antincendio per i locali di spettacolo (D.P.R. 151/2011, n. 65). Escluse le manifestazioni temporanee'],
+      ['Più di 116 kW','SCIA antincendio per l\'impianto di calore, anche in un bar'],
+      ['Più di 200 persone','Commissione di vigilanza al posto della relazione del tecnico; la SCIA dell\'art. 68 non basta'],
+      ['Più di 1.300 spettatori','Commissione provinciale per cinema, teatri e spettacoli viaggianti'],
+      ['Più di 2.000 partecipanti','Fuori dalla SCIA semplificata per gli spettacoli dal vivo'],
+      ['Più di 5.000 spettatori','Commissione provinciale per gli altri locali; biglietti nominativi (L. 232/2016, da rileggere)'],
+      ['Ore 24','Oltre, la SCIA fino a 200 persone non basta; servono etilometro e tabelle alcolemiche'],
+      ['Ore 1','Limite della SCIA semplificata per gli spettacoli dal vivo']]),
+    p(el('b', null, 'Capienza stimata.'), ' Se nessun titolo la indica: superficie utile per 1,2 nelle sale da ballo e discoteche, per 0,7 nei locali di trattenimento (D.M. 19/8/1996, p. 4.1). Con 200 mq sono 240 e 140 persone. Nei teatri e cinema contano i posti autorizzati. Serve a documentare l\'affollamento, non sostituisce la capienza autorizzata.')),
+
+  cap('Quadro delle violazioni', false,
+    tab(['Violazione','Tipo','Sanzione'], [
+      [sk('sp-senza-licenza','Spettacolo senza licenza o SCIA'),'VV','€ 258 – € 1.549'],
+      [sk('sp-licenza-negata','Licenza negata, revocata o sospesa'),'VV','€ 413 – € 2.478'],
+      [sk('sp-bar','Bar diventato locale di spettacolo'),'VV','€ 258 – € 1.549'],
+      [sk('sp-agibilita','Senza agibilità'),'Reato','Arresto fino a 6 mesi e ammenda da € 103'],
+      [sk('sp-prescrizioni','Prescrizioni di sicurezza'),'Reato','Arresto fino a 6 mesi e ammenda da € 103'],
+      [sk('sp-prescr-interesse','Altre prescrizioni'),'Reato','Arresto fino a 3 mesi o ammenda fino a € 206'],
+      [sk('sp-discoteca','Discoteca con un titolo mancante'),'Reato e VV','Una sanzione per ogni titolo'],
+      [sk('sp-circolo-agib','Circolo che lavora come discoteca'),'Reato e VV','Artt. 681 e 666 c.p. insieme'],
+      [sk('sp-scia-falsa','SCIA o relazione falsa'),'Reato','Reclusione da 1 a 3 anni'],
+      [sk('sp-rumore-limiti','Rumore oltre i limiti'),'VV','€ 1.000 – € 10.000'],
+      [sk('sp-rumore-ordinanza','Ordinanza sul rumore non rispettata'),'VV','€ 2.000 – € 20.000'],
+      [sk('cp-659','Disturbo del riposo'),'Reato','Arresto fino a 3 mesi o ammenda fino a € 309'],
+      [sk('alc-etilometro','Etilometro e tabelle dopo le 24'),'VV','€ 300 – € 1.200'],
+      [sk('sp-fiamme','Fuochi e fontane scintillanti'),'Reato','Arresto fino a 1 mese, se c\'è pubblico']]),
+    h('Contestarne più di una'),
+    ul(li('Licenza e agibilità:', ' gli artt. 666 e 681 c.p. non si assorbono, perché proteggono interessi diversi. Si contestano entrambi.'),
+       li('Troppe persone:', ' l\'art. 681 c.p. concorre con gli artt. 46 e 55 D.Lgs. 81/2008.'),
+       li('Bar, igiene, rumore, suolo:', ' ogni titolo ha la sua sanzione, in aggiunta a quelle sullo spettacolo.')),
+    h('Sequestro d\'urgenza'),
+    p('Solo per il reato, se lasciare il locale aperto aggrava il pericolo e non si può attendere il giudice. Gli atti vanno al P.M. entro 48 ore, il P.M. chiede la convalida entro altre 48 (art. 321 c.p.p.).')),
+
+  cap('Norme e circolari', false,
+    tab(['Norma','A cosa serve'], [
+      ['Art. 68 TULPS','Licenza per spettacoli, balli, circoli, scuole di ballo'],
+      ['Art. 69 TULPS','Licenza per piccoli trattenimenti, esposizioni, musica all\'aperto'],
+      ['Art. 71 TULPS','Il titolo vale solo per quel locale e quel tempo'],
+      ['Art. 80 TULPS','Agibilità del locale'],
+      ['Art. 9 TULPS','Prescrizioni: di sicurezza (art. 681 c.p.) o di pubblico interesse (art. 17 TULPS)'],
+      ['Artt. 10 e 100 TULPS','Sospensione e revoca'],
+      ['Artt. 118, 141, 141-bis, 142 Reg. TULPS','Circoli con invitati, verifiche, commissioni'],
+      ['D.M. 19/8/1996 e D.M. 22/11/2022','Regole antincendio dei locali: si applica l\'uno o l\'altro'],
+      ['D.P.R. 151/2011, art. 20 D.Lgs. 139/2006','SCIA antincendio e conseguenze'],
+      ['D.M. 2/9/2021','Piano di emergenza'],
+      ['Art. 7 D.L. 201/2024, art. 34 L. 182/2025','SCIA semplificata per gli spettacoli dal vivo'],
+      ['D.P.R. 235/2001, D.M. 564/1992','Bar dei circoli'],
+      ['L. 447/1995, D.P.R. 227/2011','Impatto acustico']]),
+    h('Circolari'),
+    ul(li('30/4/1996, n. 559/C.19144:', ' indizi di circolo solo di nome e di attività d\'impresa. Letta attraverso materiali di studio che la riportano.'),
+       li('17/11/1998, n. 3469:', ' musica di sottofondo e allietamento'+RL+'.'),
+       li('27/9/2002, n. 3605:', ' relazione del tecnico valida due anni'+RL+'.'),
+       li('21/2/2013:', ' ricorrenze occasionali e locali fino a 200 persone. Letta attraverso materiali che la riportano.'),
+       li('7/5/2024, n. 15015, e 17/7/2024, n. 24547:', ' SCIA semplificata, ballo escluso, una SCIA per evento. La seconda è da rileggere.'),
+       li('Vigili del Fuoco, 15/1/2026, n. 674:', ' quando bar e ristoranti diventano locali di spettacolo.'),
+       li('Min. Interno, 19/1/2026 e 5/2/2026:', ' controlli su locali e capienza, attività complementari diventate prevalenti. La seconda è da rileggere.'),
+       li('Prefettura di Napoli, 19/1/2026, n. 19410:', ' agibilità e sicurezza dei locali'+RL+'.'))),
+
+  cap('Sentenze', false,
+    h('Circoli e luoghi aperti al pubblico'), elenco([CASS.c3314, CASS.c20268, CASS.c36647, 'Cons. Stato sez. V n. 204/1998: nome di circolo e tessera non escludono l\'impresa'+RL+'.', 'TAR Lombardia-Brescia sez. II, 10/12/2012: limite di 100 persone senza parere della commissione'+RL+'.']),
+    h('Bar e spettacolo'), elenco([CASS.cs818, CASS.tarav, 'Cass. pen. sez. I nn. 3778/1994 e 2902/1994: televisore e musica registrata nel bar, nessuna licenza.', 'Cass. pen. sez. I nn. 9371/1996 e 10610/1997: karaoke organizzato e musica dal vivo in un\'impresa, licenza necessaria.']),
+    h('Agibilità e sicurezza (art. 681 c.p.)'), elenco([CASS.c218, CASS.c25519, CASS.c27633, CASS.c3128, CASS.c34208, CASS.c43712, CASS.c2196, CASS.c31571, 'Cass. pen. 25/2/1997: le prescrizioni della commissione devono essere recepite in un atto che le imponga'+RL+'. Stesso principio in Cass. pen. nn. 40678/2023 e 38867/2024.', 'Trib. Genova 27/1/2017: spettacolo occasionale in un\'area annessa, art. 681 escluso'+RL+'.']),
+    h('Licenza (art. 666 c.p.) e rapporti tra le norme'), elenco([CASS.c13541, CASS.c6275, 'Corte cost. n. 56/1970: niente licenza per i trattenimenti in luogo aperto al pubblico non organizzati in forma di impresa.', 'Corte cost. n. 142/1967: feste da ballo in luogo solo esposto al pubblico'+RL+'.']),
+    h('Commissioni e responsabilità del Comune'), elenco(['Cass. pen. sez. I n. 383/1999: il parere viene prima della licenza'+RL+'.', 'Cass. pen. sez. IV 19/10/2018: la SCIA non esime dai controlli'+RL+'.', 'Cass. civ. sez. III n. 3951/2012: il Comune risponde dei danni da crollo di un palco, se non ha verificato'+RL+'.'])));
 };
 
 /* ---------- UNESCO: stradario e punteggio ---------- */
@@ -721,7 +848,7 @@ function articoli(s){
   return out;
 }
 const IDX_V = VOCI.map(v => ({v,
-  t: norm(testoVoce(v)+' '+[].concat(v.norma||[]).join(' ')),
+  t: norm([testoVoce(v), v.norma||[], v.approf||[], v.casi||[]].flat(3).join(' ')),
   tit: norm(v.titolo),
   artN: articoli((v.violata||'')+' ; '+(v.sanzionatoria||'')),
   artA: articoli(testoVoce(v))}));

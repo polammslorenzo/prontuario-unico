@@ -155,7 +155,16 @@ textarea,input,select{font-family:var(--font)}
 .cerca-c a{min-height:44px;display:flex;align-items:center;padding:0 4px 0 12px;color:var(--link);text-decoration:none;font-weight:500}
 .ris h2{font-size:19px;margin:22px 0 10px}
 
+.vr-g{font:600 19px/1.25 var(--tit);margin:30px 0 6px}.vr-g:first-child{margin-top:14px}
 /* ── guide, tabelle, strumenti ── */
+.cap>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:28px}
+.cap>summary::-webkit-details-marker{display:none}
+.cap>summary h3{margin:0}
+.cap>summary::after{content:"";flex:none;width:9px;height:9px;border:solid var(--link);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 5px 0 0}
+.cap[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.cap[open]>summary{margin-bottom:12px}
+.box h4{font:600 18px/1.25 var(--tit);margin:22px 0 6px}
+.cap a{color:var(--link)}
 .box{background:var(--s1);border-radius:12px;padding:18px 16px;margin:12px 0}
 .guida h3,.box h3,.ris-h,.doc-sez{font:600 21px/1.2 var(--tit);margin:0 0 10px}
 .ris-h{margin:30px 0 10px}.doc-sez{margin:36px 0 14px;font-size:26px}
