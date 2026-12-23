@@ -34,6 +34,7 @@ const ICO = {
   alcol:'<path d="M8 3h8l-1 7a3 3 0 0 1-6 0zM12 13v6M8 21h8"/>',
   ord:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
   acu:'<path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  spett:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
   suolo:'<path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v8a2 2 0 0 0 4 0"/>',
   rpu:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   arte:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
@@ -98,6 +99,7 @@ function tipo(v){ return TIPI[v.verbale] || ['no','Nessun verbale pecuniario']; 
 function importo(v){
   const p = v.pmr || '';
   if (v.verbale==='PG') return {n:'Reato', nota:'', parola:true};
+  if (/^non ammessa/i.test(p)) return {n:'', nota:'', no:true};
   if (/^B&B/.test(p)) return {n:p, nota:'', righe:p.split(/;\s*/)};
   const m = /^(€\s*[\d.]+(?:,\d+)?)(.*)$/.exec(p);
   if (!m) return {n:'', nota:''};
@@ -110,7 +112,7 @@ function rigaVoce(v, attiva){
   const spenta = vg && vg.cls==='b-scad';
   let imp;
   if (i.righe) imp = el('span', {class:'vr-i testo-i'}, i.righe.map(r => el('span', {style:'display:block'}, r)));
-  else imp = el('span', {class:'vr-i'+(i.n && !i.parola?'':' testo-i')}, i.n || 'Vedi scheda');
+  else imp = el('span', {class:'vr-i'+(i.n && !i.parola?'':' testo-i')}, i.n || (i.no ? v.edittale : 'Vedi scheda'));
   const a = el('a', {class:'vr'+(spenta?' spenta':''), href:'#'+v.sez+'/'+v.id, 'data-id':v.id},
     el('span', {class:'vr-t'}, v.titolo), imp,
     el('span', {class:'vr-s'}, el('span', {class:'tg '+c}, v.verbale==='PG'?'Reato':v.verbale==='—'?'Atti':v.verbale),
@@ -181,7 +183,7 @@ function scheda(v){
   const lungo = i.righe || !i.n || i.parola;
   const soldi = el('div', {class:'soldi'+(lungo?' lunghi':'')},
     i.n && !i.parola ? el('div', null, el('b', null, i.righe ? i.righe.map(r=>el('span',{style:'font:inherit;margin:0'},r)) : i.n), el('span', null, 'Misura ridotta'+(i.nota?': '+i.nota:''))) : null,
-    mostraEd && lungo && !i.righe ? el('div', null, el('b', null, v.edittale), el('span', null, v.verbale==='PG'?'Pena prevista':'Edittale')) : null);
+    mostraEd && lungo && !i.righe ? el('div', null, el('b', null, v.edittale), el('span', null, v.verbale==='PG'?'Pena prevista':i.no?'Edittale. Misura ridotta non ammessa':'Edittale')) : null);
   if (!lungo) soldi.style.setProperty('--n', Math.max(5, i.n.replace(/[.,]/g,'').length + (i.n.match(/[.,]/g)||[]).length*.5));
   const avvisi = [v.stato==='ver' ? 'Da verificare prima di contestare: leggi «Attenzione» e «Autorità».' : null,
     vg && vg.cls!=='b-vig' ? vg.txt : null, vg && /deroga/.test(vg.txt) && vg.cls==='b-vig' ? vg.txt : null].filter(Boolean);
@@ -351,7 +353,7 @@ function paginaNovita(){
 }
 
 /* ---------- home ---------- */
-const GRUPPI = [['Attività e locali',['comm','somm','ric','unesco','cap']],['Notte e rumore',['ord','alcol','acu']],['Strada e decoro',['suolo','rpu','arte']],['Strumenti',['isp','doc','gen','all']]];
+const GRUPPI = [['Attività e locali',['comm','somm','ric','unesco','cap']],['Notte e rumore',['ord','alcol','spett','acu']],['Strada e decoro',['suolo','rpu','arte']],['Strumenti',['isp','doc','gen','all']]];
 const quante = id => VOCI.filter(v=>v.sez===id || (v.sez2||[]).includes(id)).length;
 const NOMI_SPEC = {isp:'Guidata', doc:'Fac-simili', gen:'Regole e calcolo', all:'Importi e fonti'};
 function home(){
@@ -376,6 +378,7 @@ function sezione(id, voceId){
   if (!s) return home();
   const voci = VOCI.filter(v=>v.sez===id || (v.sez2||[]).includes(id));
   if (id==='ord'){ const peso = v => { const g = statoVigenza(v.vigenza); return !g ? 1 : g.cls==='b-scad' ? 2 : 0; }; voci.sort((a,b)=>peso(a)-peso(b)); }
+  if (id==='spett') voci.sort((a,b)=>(a.sez!==id)-(b.sez!==id));   // prima le schede proprie, poi quelle collegate
   const voce = voceId && VOCI.find(v=>v.id===voceId);
   const titolo = el('div', {class:'sez-t'}, el('h1', null, s.titolo), el('p', null, s.desc));
   const guida = EXTRA[id] ? el('div', {class:'guida', id:'guida'}, EXTRA[id]()) : null;
@@ -456,6 +459,33 @@ EXTRA.gen = () => {
         el('li', null, 'Più violazioni nello stesso fatto: ciascuna con norma e importo; concorso e specialità (artt. 8-9 L. 689/1981) da valutare.')))
   );
 };
+
+/* ---------- pubblico spettacolo: quale titolo serve ---------- */
+EXTRA.spett = () => el('div', null,
+  el('div', {class:'box'},
+    el('h3', null, 'Quale titolo serve'),
+    el('div', {class:'scroll'}, el('table', {class:'tab'},
+      el('thead', null, el('tr', null, ['Caso','Titolo','Sicurezza del locale'].map(h=>el('th', null, h)))),
+      el('tbody', null, [
+        ['Fino a 200 partecipanti, entro le ore 24 del giorno di inizio (artt. 68 e 69 TULPS)','SCIA al SUAP','Relazione di un tecnico abilitato, se il locale tiene fino a 200 persone'],
+        ['Spettacolo dal vivo o proiezione, tra le 8 e l\'1, fino a 2.000 partecipanti, in luogo senza vincoli ambientali, paesaggistici o culturali (art. 7 D.L. 201/2024)','SCIA al SUAP','Relazione di un tecnico abilitato'],
+        ['Tutti gli altri casi, fino a 200 persone di capienza','Licenza del Comune','Relazione di un tecnico abilitato'],
+        ['Tutti gli altri casi, oltre 200 persone','Licenza del Comune','Verifica della commissione di vigilanza']
+      ].map(r=>el('tr', null, r.map(x=>el('td', null, x)))))))
+    , el('p', {class:'piccolo'}, 'La serata in discoteca non è automaticamente «spettacolo dal vivo»: per i trattenimenti danzanti la regola dei 2.000 partecipanti è discussa. Nel centro storico controlla i vincoli del singolo luogo.')),
+  el('div', {class:'box'},
+    el('h3', null, 'Musica nel bar o spettacolo?'),
+    el('ul', null,
+      el('li', null, el('b', null, 'Resta un bar'), ' se la musica accompagna la consumazione: nessun ballo, sala con la disposizione di sempre, ingresso libero, prezzi invariati, nessuna serata pubblicizzata come spettacolo.'),
+      el('li', null, el('b', null, 'Diventa spettacolo'), ' con ballo, pista, palco, sedie rivolte al palco, biglietto o consumazione obbligatoria, serate fisse con DJ.'),
+      el('li', null, 'Sono criteri pratici, ripresi anche dalla guida del Comune di Perugia (giugno 2026): decide l\'attività svolta, da descrivere bene nel verbale.'),
+      el('li', null, 'La musica richiede comunque il titolo acustico: vedi ', el('a', {href:'#acu'}, 'Inquinamento acustico'), '.'))),
+  el('div', {class:'box'},
+    el('h3', null, 'Art. 666 e art. 681 insieme'),
+    el('ul', null,
+      el('li', null, 'Manca la licenza: art. 666 c.p., verbale VV, misura ridotta non ammessa.'),
+      el('li', null, 'Manca l\'agibilità o non sono rispettate le prescrizioni di sicurezza: art. 681 c.p., notizia di reato.'),
+      el('li', null, 'Mancano entrambe: si contestano tutte e due.'))));
 
 /* ---------- UNESCO: stradario e punteggio ---------- */
 const POS = {"I":"interamente","?":"da accertare sulla cartografia","P":"solo in parte"};

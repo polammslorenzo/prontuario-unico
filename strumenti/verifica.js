@@ -2,7 +2,7 @@
    Non blocca la build: stampa gli avvisi e li salva in verifica.txt. */
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const S = path.join(__dirname, '..', 'src');
-const src = ['dati.js','novita.js','dati-ricettive.js','correzioni.js','diciture.js'].map(f => fs.readFileSync(path.join(S,f),'utf8')).join('\n');
+const src = ['dati.js','novita.js','dati-ricettive.js','correzioni.js','diciture.js','spettacolo.js'].map(f => fs.readFileSync(path.join(S,f),'utf8')).join('\n');
 const ctx = {console:{log(){},warn(){}}}; vm.createContext(ctx);
 vm.runInContext(src + '\n;this.VOCI=VOCI;this.SEZIONI=SEZIONI;this.NOVITA=NOVITA;', ctx);
 const V = ctx.VOCI, oggi = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Rome', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());

@@ -8,7 +8,7 @@ html = html.replace('/*FONT*/', ''.join(f'@font-face{{font-family:"{n}";font-wei
 html = html.replace('/*STILE*/', (s/'stile.css').read_text(encoding='utf-8'), 1)
 for k, f in [('DATI','dati.js'), ('RICETTIVE','dati-ricettive.js'), ('CORREZIONI','correzioni.js'), ('UNESCO','unesco-dati.js'), ('APP','app.js')]:
     js = (s/f).read_text(encoding='utf-8')
-    if k == 'CORREZIONI': js += '\n' + (s/'diciture.js').read_text(encoding='utf-8')
+    if k == 'CORREZIONI': js += '\n' + (s/'diciture.js').read_text(encoding='utf-8') + '\n' + (s/'spettacolo.js').read_text(encoding='utf-8')
     if k == 'DATI': js += '\n' + (s/'novita.js').read_text(encoding='utf-8')
     js = js.replace('</script', '<\\/script')
     html = html.replace('/*'+k+'*/', js, 1)

@@ -23,7 +23,7 @@
      vigenza        (solo ordinanze) {dal:'AAAA-MM-GG', al:'AAAA-MM-GG'}; deroghe facoltative: [[sera, giorno dopo], …]
    ══════════════════════════════════════════════════════════════════════ */
 
-const AGGIORNATO = '2026-12-22';
+const AGGIORNATO = '2026-12-23';
 const VERSIONE = '1.9';
 
 const SEZIONI = [
