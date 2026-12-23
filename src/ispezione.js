@@ -21,14 +21,18 @@ const ISP_TIPI = [
   ['l17',      'Casa vacanze, affittacamere, ostello'],
   ['loc',      'Locazione breve o turistica'],
   ['cap',      'Commercio su area pubblica (ambulante, chiosco)'],
-  ['circolo',  'Circolo privato o associazione']
+  ['circolo',  'Circolo privato o associazione'],
+  ['disco',    'Discoteca, sala da ballo o locale di spettacolo'],
+  ['evento',   'Spettacolo o evento temporaneo']
 ];
 const ISP_COND = [
-  ['dehors', 'Occupa suolo pubblico (dehors, tavoli, espositori)', ['somm','vic','vic-alim','vic-prep']],
-  ['alcol',  'Vende o somministra alcolici', ['somm','vic','vic-alim','vic-prep','cap','circolo']],
-  ['notte',  'Controllo dopo mezzanotte', ['somm','vic','vic-alim','vic-prep','cap','circolo']],
-  ['musica', 'Musica o diffusione sonora', ['somm','vic','vic-alim','vic-prep','circolo']],
+  ['dehors', 'Occupa suolo pubblico (dehors, tavoli, espositori)', ['somm','vic','vic-alim','vic-prep','disco']],
+  ['alcol',  'Vende o somministra alcolici', ['somm','vic','vic-alim','vic-prep','cap','circolo','disco','evento']],
+  ['notte',  'Controllo dopo mezzanotte', ['somm','vic','vic-alim','vic-prep','cap','circolo','disco','evento']],
+  ['musica', 'Musica o diffusione sonora', ['somm','vic','vic-alim','vic-prep','circolo','disco','evento']],
   ['spett',  'Ballo, DJ set o spettacolo', ['somm','circolo']],
+  ['cibo',   'C\'è un bar o somministrazione', ['disco','evento']],
+  ['folla',  'Più di 50 persone presenti', ['somm','circolo','disco','evento']],
   ['schermi','Schermi o proiettori verso la strada', ['somm','vic','vic-alim','vic-prep']],
   ['unesco', 'In Zona A o B del Piano UNESCO', ['somm','vic','vic-alim','vic-prep']],
   ['movida', 'In area di ordinanza movida', ['somm','vic','vic-alim','vic-prep']]
@@ -61,17 +65,18 @@ const ISP_PUNTI = [
   [2,'documento','Documento di chi è presente e suo ruolo (titolare, legale rappresentante, delegato, dipendente)',[],(t)=>t!=='loc'],
   [2,'addetti','Addetti alla sicurezza iscritti nell\'elenco del Prefetto e comunicati',['sp-addetti'],(t,c)=>c.spett],
   [2,'requisiti','Requisiti professionali per il settore alimentare (titolare o preposto)',['vic-requisiti'],(t)=>tra(ALIM)(t)],
-  [3,'tit-somm','SCIA o autorizzazione di somministrazione',['sab-noscia'],(t)=>t==='somm'],
+  [3,'tit-somm','SCIA o autorizzazione di somministrazione',['sab-noscia'],(t,c)=>t==='somm'||!!c.cibo],
   [3,'tit-somm-un','In Zona A/B: autorizzazione per apertura, trasferimento o ampliamento',['un-somm-noaut'],(t,c)=>t==='somm'&&c.unesco],
   [3,'tit-vic','SCIA di vicinato',['vic-generico'],(t)=>t==='vic'],
   [3,'tit-alim','SCIA di vicinato alimentare',['vic-alim'],(t)=>t==='vic-alim'],
   [3,'tit-prep','SCIA di vicinato con preparazione da asporto',['vic-noscia'],(t)=>t==='vic-prep'],
   [3,'tit-lab-un','In Zona A/B con consumo sul posto: autorizzazione',['un-lab-noaut'],(t,c)=>(t==='vic-prep'||t==='vic-alim')&&c.unesco],
   [3,'settore','Merce in vendita dei settori dichiarati nella SCIA',['vic-settore'],(t)=>tra(VIC)(t)],
-  [3,'sanitaria','Notifica sanitaria (SCIA sanitaria) a nome di chi gestisce oggi',['notifica-san'],(t)=>tra(ALIM,'circolo')(t)],
+  [3,'sanitaria','Notifica sanitaria (SCIA sanitaria) a nome di chi gestisce oggi',['notifica-san'],(t,c)=>tra(ALIM,'circolo')(t)||!!c.cibo],
   [3,'circ-tit','Circolo: SCIA o autorizzazione per la somministrazione ai soci, statuto e libro soci',['sp-circolo-somm'],(t)=>t==='circolo'],
   [3,'sp-lic','Licenza o SCIA per lo spettacolo o il trattenimento, valida per quella data, quell\'orario e quel locale',(t)=>t==='circolo'?['sp-circolo','sp-licenza-negata']:['sp-senza-licenza','sp-licenza-negata'],(t,c)=>c.spett],
   [3,'sp-agib','Agibilità del locale o relazione del tecnico abilitato, con la capienza',['sp-agibilita'],(t,c)=>c.spett],
+  [3,'sp-relaz','Evento temporaneo: idoneità statica di palchi, pedane e tribune; conformità degli impianti elettrici; estintori',['sp-agibilita','sp-prescrizioni'],(t)=>t==='evento'],
   [3,'nulla-osta','Nulla osta di impatto acustico o dichiarazione semplificata, con diffusori uguali a quelli dichiarati',['acu-a','acu-d'],(t,c)=>c.musica],
   [3,'tit-bb','SCIA del B&B',['ric-bb-noscia'],(t)=>t==='bb'],
   [3,'bb-res','Titolare residente o domiciliato nella struttura',['ric-bb-residenza'],(t)=>t==='bb'],
@@ -83,7 +88,11 @@ const ISP_PUNTI = [
   [4,'cartelli-int','Tariffa dei prezzi all\'interno; listino consegnato prima dell\'ordinazione; turni e riposo settimanale esposti',['somm-cartelli'],(t)=>t==='somm'],
   [4,'saldi','Saldi o vendite promozionali regolari (periodo, comunicazione, cartellini)',['vic-saldi'],(t)=>tra(VIC)(t)],
   [4,'sp-capienza','Presenze entro la capienza, uscite di sicurezza aperte e libere, prescrizioni rispettate',['sp-prescrizioni'],(t,c)=>c.spett],
-  [4,'sp-vvf','SCIA antincendio, se il locale supera le soglie',['sp-antincendio'],(t,c)=>c.spett],
+  [4,'sp-allest','Impianti, arredi, tendaggi e allestimenti uguali a quelli verificati',['sp-prescrizioni'],(t,c)=>c.spett],
+  [4,'sp-vvf','SCIA antincendio, se il locale supera 100 persone o 200 mq',['sp-antincendio'],(t,c)=>c.spett&&t!=='evento'],
+  [4,'sp-piano','Oltre 50 persone presenti: piano di emergenza e addetti antincendio',['sp-antincendio'],(t,c)=>c.folla],
+  [4,'sp-fiamme','Nessun fuoco d\'artificio, fontana scintillante o fiamma libera in sala',['sp-fiamme'],(t,c)=>c.spett||c.folla],
+  [4,'sp-interesse','Altre prescrizioni della licenza rispettate (pulizia dell\'area, riapertura della strada)',['sp-prescr-interesse'],(t,c)=>t==='evento'||t==='disco'],
   [4,'differenziata','Contenitori per la differenziata dentro i locali, niente contenitori su suolo pubblico',['rpu-differenziata'],(t)=>tra(ESERCIZI)(t)],
   [4,'conferimento','Rifiuti conferiti secondo orari e regole del Comune',['rpu-conferimento'],(t)=>tra(ESERCIZI)(t)],
   [4,'unesco-req','Requisiti strutturali e criteri gestionali dichiarati per la Zona A/B mantenuti',['un-requisito'],(t,c)=>c.unesco],
@@ -97,10 +106,11 @@ const ISP_PUNTI = [
   [5,'minori','Nessuna vendita o somministrazione di alcolici a minori (chiedi il documento)',['min18','min16'],(t,c)=>c.alcol],
   [5,'asporto24','Nessuna vendita di alcolici per asporto tra le 24 e le 6',['alc-asporto24'],(t,c)=>c.alcol&&c.notte&&tra(VIC)(t)],
   [5,'vetro','Nessuna vendita per asporto in vetro o lattine tra le 24 e le 6',['alc-vetro-vendita'],(t,c)=>c.notte&&tra(ESERCIZI)(t)],
-  [5,'somm36','Nessuna somministrazione di alcolici tra le 3 e le 6',['alc-somm36'],(t,c)=>c.alcol&&c.notte&&tra('somm','circolo')(t)],
-  [5,'etilometro','Dopo le 24: etilometro a disposizione e tabelle alcolemiche esposte',['alc-etilometro'],(t,c)=>c.alcol&&c.notte&&tra('somm','circolo')(t)],
+  [5,'somm36','Nessuna somministrazione di alcolici tra le 3 e le 6',['alc-somm36'],(t,c)=>c.alcol&&c.notte&&tra('somm','circolo','disco','evento')(t)],
+  [5,'etilometro','Dopo le 24: etilometro a disposizione e tabelle alcolemiche esposte',['alc-etilometro'],(t,c)=>c.alcol&&c.notte&&tra('somm','circolo','disco','evento')(t)],
   [5,'cap-alcol','Su area pubblica: nessuna vendita di alcolici tra le 24 e le 7',['alc-areepub'],(t,c)=>c.alcol&&t==='cap'],
   [5,'movida','Ordinanza movida in vigore alla data del controllo: orario di chiusura e asporto rispettati',['__ord__','rpu-ord-notte'],(t,c)=>c.movida],
+  [6,'sp-acces','Musica solo accessoria: si consuma ai tavoli, nessuna pista o palco, sala come sempre, non più di 100 persone',['sp-senza-licenza','sp-agibilita'],(t,c)=>t==='somm'&&c.musica&&!c.spett],
   [6,'nulla-osta-p','Prescrizioni del nulla osta rispettate (orari, potenza, finestre chiuse)',['acu-b'],(t,c)=>c.musica],
   [6,'esterno','Nessuna emissione sonora nell\'area esterna oltre quanto permesso',['acu-c'],(t,c)=>c.musica],
   [6,'quiete','Suoni non udibili fuori dal locale oltre i limiti; niente schiamazzi o volume eccessivo',['rpu-quiete','cp-659'],(t,c)=>c.musica]
@@ -120,6 +130,7 @@ function ispVoci(p){
 function ispPunti(){
   /* contano solo le condizioni previste per il tipo scelto */
   const c = Object.fromEntries(ISP_COND.filter(x => x[2].includes(ISP.tipo)).map(x => [x[0], ISP.cond[x[0]]]));
+  if (ISP.tipo==='disco' || ISP.tipo==='evento') c.spett = true;   // qui lo spettacolo c'è sempre
   return ISP.tipo ? ISP_PUNTI.filter(p => p[4](ISP.tipo, c)) : [];
 }
 
